@@ -416,6 +416,10 @@ Not in 0.2.1: anything in §12.
 
 9. **The first thing made public is 0.2.1, not 0.2.0.**  "i'd rather go with our latest and greatest if we haven't pushed it live aleady."  Nothing had been: the public repository was empty and nothing had been submitted.  0.2.0 stays what our own sites ran first.
 
+**Made, 2026-12-10:**
+
+10. **No shortcode, so a Classic Editor site cannot place a roster.**  Compared with Team Members, this is the one thing a site could miss.  "Fair - we're looking to the future, not the past."  If it is ever asked for, it is a fixed `[labmates]` with no options, drawing what the page's block would.
+
 **Open:**
 
 - A person reading the code whole.  Every stage has been read by the security reviewer and the legal gate; neither is a person.
