@@ -205,6 +205,14 @@ class Test_Labmates_Roster extends Labmates_TestCase {
 		$this->assertSame( 'Á', labmates_initials( 'Ádám' ) );
 		$this->assertSame( 'ÉÖ', labmates_initials( 'Émile Öztürk' ) );
 		$this->assertSame( '', labmates_initials( ' ' ) );
+		// 0.2.2: a title before the name, and letters after it, are not initials.
+		$this->assertSame( 'JD', labmates_initials( 'Dr. Jane Doe' ) );
+		$this->assertSame( 'JD', labmates_initials( 'Prof Jane Doe' ) );
+		$this->assertSame( 'JD', labmates_initials( 'Jane Doe, PhD' ) );
+		$this->assertSame( 'JD', labmates_initials( 'Dr. Jane Doe, Ph.D.' ) );
+		$this->assertSame( 'MK', labmates_initials( 'Martin King Jr.' ) );
+		$this->assertSame( 'D', labmates_initials( 'Dr.' ) );
+		$this->assertSame( 'S', labmates_initials( 'Dr Seuss' ) );
 
 		$this->person( 'Oluwaseun Brandt', 'staff' );
 		$this->person(
@@ -302,6 +310,62 @@ class Test_Labmates_Roster extends Labmates_TestCase {
 				)
 			);
 		}
+	}
+
+	public function test_a_year_already_in_the_role_is_not_printed_again() {
+		$this->person(
+			'Lucia Fenwick',
+			'staff',
+			array(
+				'labmates_status'    => 'alumni',
+				'labmates_role'      => 'PhD 2024',
+				'labmates_year_left' => 2024,
+			)
+		);
+		$this->person(
+			'Bashir Tindall',
+			'staff',
+			array(
+				'labmates_status'      => 'alumni',
+				'labmates_role'        => 'MS 2019',
+				'labmates_year_joined' => 2017,
+				'labmates_year_left'   => 2019,
+			)
+		);
+		$this->person(
+			'Ines Oduya',
+			'staff',
+			array(
+				'labmates_status'      => 'alumni',
+				'labmates_role'        => 'Visiting scholar',
+				'labmates_year_joined' => 2023,
+				'labmates_year_left'   => 2023,
+			)
+		);
+		$this->person(
+			'Pavo Lindqvist',
+			'staff',
+			array(
+				'labmates_status'      => 'alumni',
+				'labmates_role'        => 'Room 20245',
+				'labmates_year_joined' => 2020,
+				'labmates_year_left'   => 2024,
+			)
+		);
+		$html = $this->live();
+		$this->assertStringContainsString( '<span data-labmates-field="role">PhD 2024</span> <span class="labmates-person__years" data-labmates-field="years" data-labmates-joined="0" data-labmates-left="2024"></span>', $html );
+		// A role that says only one of two years keeps both: nothing is lost.
+		$this->assertStringContainsString( '<span data-labmates-field="role">MS 2019</span> <span class="labmates-person__years" data-labmates-field="years" data-labmates-joined="2017" data-labmates-left="2019">2017–2019</span>', $html );
+		$this->assertStringContainsString( 'data-labmates-joined="2023" data-labmates-left="2023">2023</span>', $html );
+		// A year inside a longer number is not that year.
+		$this->assertStringContainsString( 'data-labmates-joined="2020" data-labmates-left="2024">2020–2024</span>', $html );
+		$this->assertStringNotContainsString( '2024 2024', wp_strip_all_tags( $html ) );
+
+		// The years still read back from a copy, though not printed.
+		$read  = labmates_read_copy( $this->stored( $this->page() ) );
+		$years = array_column( array_column( $read['people'], 'fields' ), 'year_left', 'name' );
+		$this->assertSame( 2024, $years['Lucia Fenwick'] );
+		$this->assertSame( 2019, $years['Bashir Tindall'] );
 	}
 
 	public function test_alumni_grouped_by_what_they_were() {

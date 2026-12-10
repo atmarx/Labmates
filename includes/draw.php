@@ -320,22 +320,38 @@ function labmates_draw_photo( $person, $options = array() ) {
 }
 
 /**
- * The first letters of the first and last words of a name.
+ * The first letters of the first and last words of a name, past a title
+ * before it ("Dr. Jane Doe" is JD) and letters after it ("Jane Doe, PhD"
+ * is JD).  The whole name's first letters when nothing else is left.
  *
  * @param string $name A name.
  * @return string
  */
 function labmates_initials( $name ) {
-	$words = preg_split( '/\s+/u', trim( (string) $name ), -1, PREG_SPLIT_NO_EMPTY );
+	$words = preg_split( '/[\s,]+/u', trim( (string) $name ), -1, PREG_SPLIT_NO_EMPTY );
 	if ( ! $words ) {
 		return '';
 	}
-	$last = count( $words ) > 1 ? mb_substr( end( $words ), 0, 1 ) : '';
+	$bare   = static fn( $word ) => strtolower( rtrim( $word, '.' ) );
+	$titles = array( 'dr', 'prof', 'professor', 'mr', 'mrs', 'ms', 'miss', 'mx' );
+	$after  = array( 'phd', 'ph.d', 'md', 'm.d', 'jr', 'sr', 'ii', 'iii', 'iv' );
+	$first  = 0;
+	$final  = count( $words ) - 1;
+	while ( $first < $final && in_array( $bare( $words[ $first ] ), $titles, true ) ) {
+		++$first;
+	}
+	while ( $final > $first && in_array( $bare( $words[ $final ] ), $after, true ) ) {
+		--$final;
+	}
+	$words = array_slice( $words, $first, $final - $first + 1 );
+	$last  = count( $words ) > 1 ? mb_substr( end( $words ), 0, 1 ) : '';
 	return mb_substr( $words[0], 0, 1 ) . $last;
 }
 
 /**
- * What a former member was, and their years: "PhD 2019–2024".
+ * What a former member was, and their years: "PhD 2019–2024".  A role that
+ * already says the years ("PhD 2024", left 2024) is not followed by them
+ * again; the years' mark stays, empty, for a copy to be read back from.
  *
  * @param string $role   Their role line.
  * @param int    $joined Year joined, or 0.
@@ -349,7 +365,7 @@ function labmates_draw_was( $role, $joined, $left ) {
 			'<span class="labmates-person__years" data-labmates-field="years" data-labmates-joined="%d" data-labmates-left="%d">%s</span>',
 			$joined,
 			$left,
-			labmates_text( implode( '–', array_filter( array( $joined, $left ) ) ) )
+			labmates_years_text( $role, $joined, $left )
 		);
 	}
 	$role = '' === $role ? '' : '<span data-labmates-field="role">' . labmates_text( $role ) . '</span>';
@@ -357,6 +373,23 @@ function labmates_draw_was( $role, $joined, $left ) {
 		return '';
 	}
 	return '<p class="labmates-person__was">' . trim( $role . ' ' . $years ) . '</p>';
+}
+
+/**
+ * The years as printed: "2019–2024", "2024" when both are the same, and
+ * nothing when the role already says exactly that.
+ *
+ * @param string $role   Their role line.
+ * @param int    $joined Year joined, or 0.
+ * @param int    $left   Year left, or 0.
+ * @return string
+ */
+function labmates_years_text( $role, $joined, $left ) {
+	$years = implode( '–', array_unique( array_filter( array( (int) $joined, (int) $left ) ) ) );
+	if ( preg_match( '/(?<!\d)' . preg_quote( $years, '/' ) . '(?!\d)/u', (string) $role ) ) {
+		return '';
+	}
+	return labmates_text( $years );
 }
 
 /**

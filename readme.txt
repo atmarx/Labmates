@@ -4,7 +4,7 @@ Tags: people, team, lab, research group, alumni
 Requires at least: 7.0
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 0.2.1
+Stable tag: 0.2.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -124,16 +124,22 @@ Not a JPEG uploaded for a person: the location, along with every other note in t
 
 No, not in this release.  The site's own search finds the People page by a person's name, because the name is in the page's plain copy.
 
+== Screenshots ==
+
+1. The People page of an invented lab, in Twenty Twenty-Five: the principal investigator in the Feature layout, postdocs and students as cards, undergraduates compact, alumni as a list.
+2. Editing on the page: a person's form, opened from their card in the block editor.
+3. Moving someone to alumni: what they were, and where they went.
+4. The People screen in the dashboard: where each person stands, and what is held about them.
+
 == Changelog ==
+
+= 0.2.2 =
+* Someone with no photo gets the right initials past a title or letters after their name: "Dr. Jane Doe" is JD, not DD.
+* A former member's years are printed once: "PhD 2024", not "PhD 2024 2024", and "2023", not "2023–2023".
 
 = 0.2.1 =
 * First public release: people and sections, the People block and its four layouts, editing on the page, alumni, a page of their own, papers from teachPress, the Papers block, the import from Team Members, the plain copy, the agreement records, photographs cleaned on upload, and finding, downloading and erasing what is held about someone.
-* Since 0.2.0: "Convert to plain blocks" keeps a square-bracket code in someone's text as text, and no such code runs from a photo's description or a link's address.
-* Since 0.2.0: a former member's place, link and year can be changed in Edit; "now" is not printed twice; a title such as "Dr." is not taken for a first name; a picture from the library gets one plain sentence; a list of alumni that hides photos says so in the editor and offers cards; the line about being removed keeps its distance in every theme tested.
+* A square-bracket code in someone's text, a photo's description or a link's address is printed as text and never run, including after "Convert to plain blocks".
 * Tested on WordPress 7.2.
 
-= 0.2.0 =
-* Never published.  Run on the developers' own sites.
-
-= 0.1.0 =
-* Never published.  Installed from a file on the first few sites while the plugin was being written.
+Earlier versions, 0.1.0 and 0.2.0, ran only on the developers' own sites.
