@@ -1,0 +1,96 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "labmates/roster",
+	"version": "0.2.1",
+	"title": "People",
+	"category": "widgets",
+	"icon": "groups",
+	"description": "Your group's people, by section, with alumni after.",
+	"keywords": [ "people", "team", "lab", "roster", "alumni" ],
+	"textdomain": "labmates",
+	"attributes": {
+		"copy": {
+			"type": "string",
+			"source": "raw",
+			"default": ""
+		},
+		"photoShape": {
+			"type": "string",
+			"enum": [ "portrait", "square", "circle" ],
+			"default": "portrait"
+		},
+		"cardSize": {
+			"type": "string",
+			"enum": [ "small", "medium", "large" ],
+			"default": "medium"
+		},
+		"showBlurb": {
+			"type": "boolean",
+			"default": true
+		},
+		"showLinks": {
+			"type": "boolean",
+			"default": true
+		},
+		"showYears": {
+			"type": "boolean",
+			"default": true
+		},
+		"alumni": {
+			"type": "string",
+			"enum": [ "list", "cards", "none" ],
+			"default": "list"
+		},
+		"alumniGroupBy": {
+			"type": "string",
+			"enum": [ "none", "section" ],
+			"default": "none"
+		},
+		"headingLevel": {
+			"type": "integer",
+			"enum": [ 2, 3 ],
+			"default": 2
+		},
+		"layout": {
+			"type": "string",
+			"enum": [ "auto", "feature", "cards", "compact", "list" ],
+			"default": "auto"
+		},
+		"sections": {
+			"type": "array",
+			"items": { "type": "integer" },
+			"default": []
+		},
+		"people": {
+			"type": "array",
+			"items": { "type": "integer" },
+			"default": []
+		},
+		"removalPage": {
+			"type": "integer",
+			"minimum": 0,
+			"default": 0
+		}
+	},
+	"supports": {
+		"html": false,
+		"align": [ "wide", "full" ],
+		"color": {
+			"text": true,
+			"background": true,
+			"link": true
+		},
+		"spacing": {
+			"margin": true,
+			"padding": true
+		},
+		"typography": {
+			"fontSize": true,
+			"lineHeight": true
+		}
+	},
+	"editorScript": "file:./index.js",
+	"editorStyle": "file:./index.css",
+	"style": "file:./style-index.css"
+}

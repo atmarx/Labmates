@@ -1,0 +1,345 @@
+<?php
+/**
+ * Copies written somewhere else (SPEC §10): a page from another site's
+ * export, a restored page, a block typed by hand.  A redraw does not wipe
+ * one while it names anyone the records lack; a page that was here when the
+ * plugin first ran is shown to visitors as it was; and removal still wins.
+ *
+ * @package Labmates
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * The options this file keeps, for the uninstall to remove: the note made
+ * at the first run, the list of pages whose copy is kept, and the pages an
+ * editor said to start from the records.
+ *
+ * @return string[]
+ */
+function labmates_elsewhere_options() {
+	return array( 'labmates_first_run', 'labmates_foreign', 'labmates_adopted', 'labmates_dropped', 'labmates_removed_lately' );
+}
+
+/**
+ * This site's mark, on every copy it writes.  Not a secret, and nothing
+ * rests on it: a forged one gets a copy redrawn like any other, and one left
+ * off gets a copy kept and offered.  Made from the stored address (not
+ * home_url(), which a language plugin may change per request) and the
+ * site's salt, so two sites at one address differ.  When either changes,
+ * this site's copies read as written elsewhere; they name nobody the records
+ * lack, so the next redraw makes them ours again.
+ *
+ * @return string
+ */
+function labmates_site_mark() {
+	return substr( hash_hmac( 'sha256', (string) get_option( 'home' ), wp_salt( 'auth' ) ), 0, 16 );
+}
+
+/**
+ * A removed name as the owed redraw remembers it until it is done.
+ *
+ * @param string $name A name.
+ * @return string
+ */
+function labmates_removal_key( $name ) {
+	return substr( hash_hmac( 'sha256', mb_strtolower( $name ), wp_salt( 'auth' ) ), 0, 32 ); // Keyed: it can outlive the person while a redraw is owed.
+}
+
+/**
+ * The names removed (hidden, binned, deleted for good) whose redraw has not
+ * yet finished cleanly.
+ *
+ * @return array<string,int>
+ */
+function labmates_removals_owed() {
+	$owed = get_option( 'labmates_redraw_pending' );
+	return is_array( $owed ) && is_array( $owed['removed'] ?? null ) ? $owed['removed'] : array();
+}
+
+/**
+ * Writes down that someone was removed, with the redraw it owes.  By name:
+ * at a retry they may be gone from the records, and must not read as a
+ * stranger then; and a copy that names them under another address loses
+ * them too.
+ *
+ * @param WP_Post $person The person.
+ */
+function labmates_owe_removal( $person ) {
+	$name = labmates_import_text( $person->post_title, 200 );
+	if ( '' !== $name ) {
+		labmates_owe_redraw( labmates_removal_key( $name ) );
+		labmates_copies_stale( true );
+		update_option( 'labmates_removed_lately', 1, false ); // Read once, by the words said after a removal.
+	}
+}
+
+/**
+ * How many people a copy names whom the records lack (labmates_copy_known()),
+ * when it is to be kept as it is; 0 when it is to be redrawn.  Redrawn: one
+ * with this site's mark, one naming nobody, one an editor said to start
+ * from the records, and one naming someone just removed (SPEC §9).
+ *
+ * @param string $inner A block's copy.
+ * @param bool   $force Redraw whatever it holds.
+ * @return int
+ */
+function labmates_copy_keep( $inner, $force = false ) {
+	if ( $force || str_contains( $inner, ' data-labmates-site="' . labmates_site_mark() . '"' ) || ! str_contains( $inner, 'data-labmates-person' ) ) {
+		return 0;
+	}
+	$removed = labmates_removals_owed();
+	$known   = labmates_copy_known();
+	$lack    = 0;
+	$gone    = false;
+	foreach ( labmates_read_copy( $inner )['people'] as $found ) {
+		$name = labmates_import_text( $found['fields']['name'] ?? '', 200 );
+		if ( '' !== $name && isset( $removed[ labmates_removal_key( $name ) ] ) ) {
+			$gone = true;
+			continue;
+		}
+		$lack += '' !== $name && ! isset( $known[ $found['slug'] . "\n" . $name ] ) ? 1 : 0;
+	}
+	if ( $gone ) {
+		labmates_lost( $lack ); // Removal wins, and what it cost is said (labmates_after_removal_words()).
+		return 0;
+	}
+	return $lack;
+}
+
+/**
+ * The digest of each roster block's copy in some content, without reading
+ * any copy.
+ *
+ * @param string $content Post content.
+ * @return array<string,true>
+ */
+function labmates_copy_digests( $content ) {
+	$digests = array();
+	$find    = static function ( $blocks ) use ( &$find, &$digests ) {
+		foreach ( $blocks as $block ) {
+			if ( 'labmates/roster' === $block['blockName'] ) {
+				$digests[ hash( 'sha256', $block['innerHTML'] ) ] = true;
+			}
+			$find( $block['innerBlocks'] );
+		}
+	};
+	$find( parse_blocks( $content ) );
+	return $digests;
+}
+
+/**
+ * The note, made once, on the plugin's first run here and before anything
+ * in that request can redraw: each page then holding a copy written
+ * elsewhere that names people the records lack, with its digest and how many.
+ * Not a first run: the note is there already (switched off and on again), or
+ * sections were seeded by a run from before the note existed.
+ */
+function labmates_note_first_run() {
+	if ( false !== get_option( 'labmates_first_run' ) ) {
+		return;
+	}
+	$note = array();
+	foreach ( get_option( 'labmates_sections_seeded' ) ? array() : labmates_roster_rows() as $row ) {
+		$kept = array();
+		if ( 'revision' !== $row->post_type && labmates_takes_copy( $row->post_type ) ) {
+			labmates_put_copies( $row->post_content, false, false, $kept );
+		}
+		$note += $kept ? array( (int) $row->ID => $kept ) : array();
+	}
+	add_option( 'labmates_first_run', $note, '', true );
+}
+
+/**
+ * For a visitor: a page on the note whose copy is still the one noted is
+ * shown as it was, then this site's own line for asking to be removed (the
+ * copy's own may point at the other site).  Nothing is parsed: the note, and
+ * one digest.  Not while a removal's redraw is owed.
+ *
+ * Printed as WordPress prints a static block's content, untouched: it is the
+ * page's own stored content, which passed WordPress's filtering for whoever
+ * saved it, and is what WordPress shows on this page whenever the plugin is
+ * not running.  Nothing is added inside it or taken out.
+ *
+ * @param string $content    The block's stored content.
+ * @param array  $attributes Block attributes.
+ * @return string The page as it was, or '' for the live roster.
+ */
+function labmates_as_was( $content, $attributes ) {
+	$note = get_option( 'labmates_first_run' );
+	$page = (int) get_the_ID();
+	if ( empty( $note[ $page ] ) || ! isset( $note[ $page ][ hash( 'sha256', $content ) ] ) || labmates_removals_owed() ) {
+		return '';
+	}
+	$removal = labmates_removal_page( $attributes );
+	return $content . ( $removal ? labmates_removal_line( $removal ) : '' );
+}
+
+/**
+ * How many people a page shows visitors that this site has no record of.
+ *
+ * @param int $page The page.
+ * @return int
+ */
+function labmates_as_was_count( $page ) {
+	$noted = get_option( 'labmates_first_run' )[ $page ] ?? array();
+	return $noted && ! labmates_removals_owed() ? array_sum( array_intersect_key( $noted, labmates_copy_digests( (string) get_post_field( 'post_content', $page, 'raw' ) ) ) ) : 0;
+}
+
+/**
+ * Starts a page's copy from the records: the next redraw (now) replaces
+ * every copy in it, whoever it names.
+ *
+ * @param int $page The page.
+ */
+function labmates_adopt( $page ) {
+	update_option( 'labmates_adopted', array( $page => 1 ) + (array) get_option( 'labmates_adopted', array() ), false );
+	labmates_redraw_copies();
+}
+
+/**
+ * After a redraw: which pages keep a copy from elsewhere, and how many people
+ * each names whom the records lack (kept for the People screen, which reads
+ * no page); the note, without a page whose copy is no longer the one noted;
+ * and the pages started from the records, done with.
+ *
+ * @param array $kept    Page => [ digest => how many ].
+ * @param array $content Page => its content now.
+ * @param array $done    Pages written cleanly.
+ */
+function labmates_after_redraw( $kept, $content, $done ) {
+	$keep  = static fn( $name, $value, $autoload ) => get_option( $name ) === $value || update_option( $name, $value, $autoload );
+	$note  = array();
+	$found = array_map( 'array_sum', array_filter( $kept ) );
+	foreach ( (array) get_option( 'labmates_first_run', array() ) as $page => $noted ) {
+		$still = isset( $content[ $page ] ) ? array_intersect_key( $noted, labmates_copy_digests( $content[ $page ] ) ) : array();
+		$note += $still ? array( $page => $still ) : array();
+	}
+	ksort( $found );
+	$keep( 'labmates_foreign', $found, false );
+	$keep( 'labmates_first_run', $note, true );
+	$keep( 'labmates_adopted', array_diff_key( (array) get_option( 'labmates_adopted', array() ), $done ), false );
+}
+
+/**
+ * The People screen's two lists: pages shown to visitors as they were, and
+ * every other page keeping a copy from elsewhere.  From what the redraw
+ * keeps; only the pages on the note are opened, to check their digests.
+ *
+ * @return array{shown:array<int,int>,named:array<int,int>}
+ */
+function labmates_elsewhere_lists() {
+	$shown   = array();
+	$foreign = (array) get_option( 'labmates_foreign', array() );
+	foreach ( array_keys( (array) get_option( 'labmates_first_run', array() ) ) as $page ) {
+		$count = 'trash' === get_post_status( $page ) ? 0 : labmates_as_was_count( $page );
+		// How many it names whom the records lack now, as the last redraw
+		// counted them; the note's own count is from the first run.
+		$shown += $count ? array( $page => empty( $foreign[ $page ] ) ? $count : (int) $foreign[ $page ] ) : array();
+	}
+	$named = array_diff_key( $foreign, $shown );
+	$named = array_filter( $named, static fn( $count, $page ) => $count && get_post_status( $page ) && 'trash' !== get_post_status( $page ), ARRAY_FILTER_USE_BOTH );
+	return compact( 'shown', 'named' );
+}
+
+/**
+ * Above the People list, when there are any: both lists, each page linked
+ * for editing where the user may edit it, with how many.
+ */
+function labmates_elsewhere_notice() {
+	if ( 'edit-labmates_person' !== ( get_current_screen()->id ?? '' ) ) {
+		return;
+	}
+	$titles = array(
+		'shown' => __( 'These pages show people this site has no record of', 'labmates' ),
+		'named' => __( 'These pages name people who are not in your records', 'labmates' ),
+	);
+	foreach ( labmates_after_removal_words() as $words ) {
+		echo '<div class="notice notice-warning labmates-after-removal"><p>' . esc_html( $words ) . '</p></div>';
+	}
+	foreach ( array_filter( labmates_elsewhere_lists() ) as $list => $pages ) {
+		echo '<div class="notice notice-warning labmates-elsewhere"><p><strong>' . esc_html( $titles[ $list ] ) . '</strong></p><ul>';
+		foreach ( $pages as $page => $count ) {
+			$link = current_user_can( 'edit_post', $page ) ? get_edit_post_link( $page ) : '';
+			/* translators: %d: how many people. */
+			$many = sprintf( _n( '%d person', '%d people', $count, 'labmates' ), $count );
+			echo '<li>' . ( $link ? '<a href="' . esc_url( $link ) . '">' : '' ) . esc_html( get_the_title( $page ) ) . ( $link ? '</a>' : '' ) . ' (' . esc_html( $many ) . ')</li>';
+		}
+		echo '</ul></div>';
+	}
+}
+
+/**
+ * A search of the People list that finds nobody does not read as "not
+ * listed" while a page above names people who are not in the records.
+ */
+function labmates_elsewhere_search_words() {
+	$searched = isset( $_GET['s'] ) && '' !== $_GET['s']; // phpcs:ignore WordPress.Security.NonceVerification -- a list's search, read only.
+	if ( $searched && 'edit-labmates_person' === ( get_current_screen()->id ?? '' ) && array_filter( labmates_elsewhere_lists() ) ) {
+		get_post_type_object( 'labmates_person' )->labels->not_found = __( 'Nobody in your records matches.  The pages above also show people who are not in your records; look there too.', 'labmates' );
+	}
+}
+
+/**
+ * How many people the records lack were dropped from copies since last
+ * asked, because a removal won; asking empties the count.  The redraw asks
+ * after each page, which is how a count gets its page.
+ *
+ * @param int|null $add People just dropped, or null to ask.
+ * @return int
+ */
+function labmates_lost( $add = null ) {
+	static $lost = 0;
+	if ( null !== $add ) {
+		$lost += (int) $add;
+		return $lost;
+	}
+	$was  = $lost;
+	$lost = 0;
+	return $was;
+}
+
+/**
+ * What whoever removed someone is told, once: which page a removal redrew
+ * and how many people the records lack went with it (a count, no names),
+ * and that a page listed under People may still name the person removed
+ * under another spelling, which a match by name cannot see.  Printed on the
+ * People screen and at the top of the roster in the editor, whichever is
+ * seen first.
+ *
+ * @return string[] Sentences, not escaped.
+ */
+function labmates_after_removal_words() {
+	$words = array();
+	foreach ( (array) get_option( 'labmates_dropped', array() ) as $page => $count ) {
+		/* translators: 1: a page's title, 2: how many people. */
+		$words[] = sprintf( _n( 'Removing someone redrew %1$s and dropped %2$d person who was not in your records.', 'Removing someone redrew %1$s and dropped %2$d people who were not in your records.', $count, 'labmates' ), get_the_title( $page ), $count );
+	}
+	if ( get_option( 'labmates_removed_lately' ) && array_filter( labmates_elsewhere_lists() ) ) {
+		$words[] = __( 'Someone was removed.  The pages listed under People that name people not in your records may still name them under another spelling: look there too.', 'labmates' );
+	}
+	delete_option( 'labmates_dropped' );
+	delete_option( 'labmates_removed_lately' );
+	return $words;
+}
+
+/**
+ * Hooks the first run's note, removals, and the People screen's lists.
+ */
+function labmates_watch_elsewhere() {
+	// After the model (10), before the sections are seeded (20).
+	add_action( 'init', 'labmates_note_first_run', 19 );
+	add_action(
+		'transition_post_status',
+		static function ( $now, $was, $post ) {
+			if ( 'labmates_person' === $post->post_type && 'publish' !== $now && $now !== $was && ! in_array( $was, array( 'new', 'auto-draft' ), true ) ) {
+				labmates_owe_removal( $post );
+			}
+		},
+		10,
+		3
+	);
+	add_action( 'before_delete_post', static fn( $id, $post ) => 'labmates_person' === $post->post_type && labmates_owe_removal( $post ), 10, 2 );
+	add_action( 'admin_notices', 'labmates_elsewhere_notice' );
+	add_action( 'load-edit.php', 'labmates_elsewhere_search_words' );
+}

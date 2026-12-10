@@ -1,0 +1,320 @@
+/*
+ * Labmates — the roster's stylesheet.  Design reference; the candidate for what ships.
+ *
+ * The rule this file keeps: the roster wears the theme's clothes.  It sets no
+ * typeface and no colour of its own.  Everything is the theme's text colour,
+ * the theme's link colour, the theme's heading face, at sizes measured in the
+ * theme's own em.  What it does decide is proportion: how big a face is, how
+ * much room a name gets, how a row of alumni lines up.
+ *
+ * It answers to the width it is given, not to the screen, so it behaves the
+ * same in a narrow content column and a full-width page.
+ */
+
+.wp-block-labmates-roster {
+	container-type: inline-size;
+
+	--labmates-space: 1em;
+	--labmates-card-min: 11.5rem;
+	--labmates-ratio: 4 / 5;
+	--labmates-radius: 3px;
+	/* 75, not 70: at 70 Astra's default slate text measures 4.35 to 1 on white,
+	   under the 4.5 small text needs.  At 75 the four themes measure 5.0 and up. */
+	--labmates-quiet: color-mix(in srgb, currentColor 75%, transparent);
+	--labmates-rule: color-mix(in srgb, currentColor 16%, transparent);
+	--labmates-tint: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+/* Choices an editor makes.  Each is one class on the block. */
+.wp-block-labmates-roster.is-photo-square { --labmates-ratio: 1; }
+.wp-block-labmates-roster.is-photo-circle { --labmates-ratio: 1; --labmates-radius: 50%; }
+.wp-block-labmates-roster.is-size-small { --labmates-card-min: 8.5rem; }
+.wp-block-labmates-roster.is-size-large { --labmates-card-min: 15rem; }
+
+/* ---------- Sections ---------- */
+
+.wp-block-labmates-roster .labmates-section + .labmates-section {
+	margin-block-start: calc(var(--labmates-space) * 3.5);
+}
+
+/* The heading is the theme's own h2.  Only its distance from the people is ours. */
+.wp-block-labmates-roster .labmates-section__title {
+	margin-block: 0 calc(var(--labmates-space) * 1.25);
+}
+
+.wp-block-labmates-roster .labmates-people,
+.wp-block-labmates-roster .labmates-person__links {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+/* ---------- A person, in any layout ---------- */
+
+.wp-block-labmates-roster .labmates-person {
+	margin: 0;
+	scroll-margin-block-start: 5rem; /* a direct link to a person lands below a sticky header */
+}
+
+.wp-block-labmates-roster .labmates-person__photo {
+	display: block;
+	inline-size: 100%;
+	block-size: auto;
+	aspect-ratio: var(--labmates-ratio);
+	object-fit: cover;
+	border-radius: var(--labmates-radius);
+	background: var(--labmates-tint);
+}
+
+/* No photo: initials, in the theme's colours, so a grid of faces keeps its shape. */
+.wp-block-labmates-roster .labmates-person__photo--monogram {
+	display: grid;
+	place-items: center;
+	font-size: 2.25em;
+	letter-spacing: 0.04em;
+	color: var(--labmates-quiet);
+	user-select: none;
+}
+
+.wp-block-labmates-roster .labmates-person__head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	column-gap: 0.5em;
+}
+
+/* The name is a real heading and keeps the theme's heading face and weight.
+   Its size is ours: a theme's h3 is sized for an article, not for a grid of people. */
+.wp-block-labmates-roster .labmates-person__name {
+	margin: 0;
+	font-size: 1.125em;
+	line-height: 1.25;
+	text-wrap: balance;
+}
+
+.wp-block-labmates-roster .labmates-person__pronouns,
+.wp-block-labmates-roster .labmates-person__role,
+.wp-block-labmates-roster .labmates-person__was {
+	color: var(--labmates-quiet);
+}
+
+/* Whose a link is, said to a screen reader only.  Themes hide this class
+   themselves; this is for one that does not. */
+.wp-block-labmates-roster .screen-reader-text {
+	position: absolute;
+	inline-size: 1px;
+	block-size: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+	border: 0;
+}
+
+/* A name that leads to the person's own page stays the colour of a name.
+   The underline says it is a link; the theme's link colour on a heading this size shouts. */
+.wp-block-labmates-roster .labmates-person__name a {
+	color: inherit;
+	text-decoration-thickness: 0.06em;
+	text-underline-offset: 0.18em;
+}
+
+.wp-block-labmates-roster .labmates-person__pronouns { font-size: 0.8125em; }
+
+.wp-block-labmates-roster .labmates-person__role {
+	margin: 0.15em 0 0;
+	font-size: 0.9375em;
+	line-height: 1.35;
+}
+
+.wp-block-labmates-roster .labmates-person__blurb {
+	margin: 0.6em 0 0;
+	font-size: 0.9375em;
+	max-inline-size: 62ch;
+	text-wrap: pretty;
+}
+
+.wp-block-labmates-roster .labmates-person__links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.15em 1.1em;
+	margin-block-start: 0.6em;
+	font-size: 0.875em;
+}
+
+.wp-block-labmates-roster a:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 2px;
+}
+
+/* ---------- Cards: a contact sheet, not a set of boxes ---------- */
+
+.wp-block-labmates-roster .labmates-people.is-layout-cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(var(--labmates-card-min), 100%), 1fr));
+	gap: calc(var(--labmates-space) * 2.25) calc(var(--labmates-space) * 1.5);
+}
+
+.wp-block-labmates-roster .is-layout-cards .labmates-person__photo {
+	margin-block-end: 0.8em;
+}
+
+/* The initials are set larger than the text, so the same gap is a smaller share of their em. */
+.wp-block-labmates-roster .is-layout-cards .labmates-person__photo--monogram {
+	margin-block-end: calc(0.8em / 2.25);
+}
+
+/* On a phone, faces go two across.  One face per screen turns nine students into nine screens. */
+@container (max-width: 30rem) {
+	.wp-block-labmates-roster .labmates-people.is-layout-cards {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: calc(var(--labmates-space) * 1.75) var(--labmates-space);
+	}
+	.wp-block-labmates-roster .is-layout-cards .labmates-person__photo--monogram { font-size: 1.75em; margin-block-end: calc(0.8em / 1.75); }
+}
+
+/* ---------- Feature: for the one or two people a visitor came to find ---------- */
+
+.wp-block-labmates-roster .is-layout-feature .labmates-person {
+	display: grid;
+	grid-template-columns: minmax(9rem, 16rem) minmax(0, 1fr);
+	gap: calc(var(--labmates-space) * 2);
+	align-items: start;
+}
+
+.wp-block-labmates-roster .is-layout-feature .labmates-person + .labmates-person {
+	margin-block-start: calc(var(--labmates-space) * 2.5);
+}
+
+.wp-block-labmates-roster .is-layout-feature .labmates-person__name {
+	font-size: clamp(1.5em, 1.1em + 2cqi, 2.1em);
+	line-height: 1.12;
+}
+
+.wp-block-labmates-roster .is-layout-feature .labmates-person__role { font-size: 1.0625em; margin-block-start: 0.35em; }
+.wp-block-labmates-roster .is-layout-feature .labmates-person__blurb { font-size: 1em; margin-block-start: 1em; }
+.wp-block-labmates-roster .is-layout-feature .labmates-person__links { font-size: 0.9375em; margin-block-start: 1em; }
+
+.wp-block-labmates-roster .labmates-person__papers {
+	margin: 1.4em 0 0;
+	padding: 0;
+	list-style: none;
+	font-size: 0.9375em;
+}
+
+.wp-block-labmates-roster .labmates-person__papers-title {
+	margin: 1.6em 0 0;
+	font-size: 0.9375em;
+	color: var(--labmates-quiet);
+	font-weight: inherit;
+}
+
+.wp-block-labmates-roster .labmates-person__papers-title + .labmates-person__papers { margin-block-start: 0.4em; }
+.wp-block-labmates-roster .labmates-person__papers li + li { margin-block-start: 0.45em; }
+
+/* Their papers on their own page: "Papers" is the theme's h2, each year a quiet h3, the list plain. */
+.wp-block-labmates-roster .labmates-papers { margin-block-start: calc(var(--labmates-space) * 3); }
+.wp-block-labmates-roster .labmates-papers__title { margin-block: 0 calc(var(--labmates-space) * 0.5); }
+
+.wp-block-labmates-roster .labmates-papers__year {
+	margin: calc(var(--labmates-space) * 1.5) 0 0.5em;
+	font-size: 1em;
+	font-variant-numeric: tabular-nums;
+	color: var(--labmates-quiet);
+}
+
+.wp-block-labmates-roster .labmates-papers__list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	line-height: 1.45;
+	max-inline-size: 70ch;
+}
+
+.wp-block-labmates-roster .labmates-papers__list li + li { margin-block-start: 0.6em; }
+.wp-block-labmates-roster .labmates-papers__more { margin-block-start: 1.25em; color: var(--labmates-quiet); font-size: 0.9375em; }
+
+@container (max-width: 34rem) {
+	.wp-block-labmates-roster .is-layout-feature .labmates-person {
+		grid-template-columns: 1fr;
+		gap: var(--labmates-space);
+	}
+	.wp-block-labmates-roster .is-layout-feature .labmates-person__photo { max-inline-size: 13rem; }
+}
+
+/* ---------- Compact: many people, little room ---------- */
+
+.wp-block-labmates-roster .labmates-people.is-layout-compact {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+	gap: calc(var(--labmates-space) * 1.1) calc(var(--labmates-space) * 1.75);
+}
+
+.wp-block-labmates-roster .is-layout-compact .labmates-person {
+	display: grid;
+	grid-template-columns: 3.25rem minmax(0, 1fr);
+	column-gap: 0.85em;
+	align-items: center;
+}
+
+.wp-block-labmates-roster .is-layout-compact .labmates-person__photo { aspect-ratio: 1; }
+.wp-block-labmates-roster .is-layout-compact .labmates-person__photo--monogram { font-size: 1em; }
+.wp-block-labmates-roster .is-layout-compact .labmates-person__name { font-size: 1em; }
+.wp-block-labmates-roster .is-layout-compact .labmates-person__role { font-size: 0.875em; margin-block-start: 0.05em; }
+
+/* ---------- List: the alumni ledger ----------
+   Who they were on the left, where they went on the right, and the eye
+   runs down the right-hand column.  That column is the point of the section. */
+
+.wp-block-labmates-roster .labmates-people.is-layout-list {
+	display: grid;
+	grid-template-columns: minmax(9rem, 1.15fr) minmax(8rem, 0.9fr) minmax(11rem, 1.7fr);
+	column-gap: calc(var(--labmates-space) * 2);
+	border-block-end: 1px solid var(--labmates-rule);
+}
+
+.wp-block-labmates-roster .is-layout-list .labmates-person {
+	display: grid;
+	grid-template-columns: subgrid;
+	grid-column: 1 / -1;
+	align-items: baseline;
+	padding-block: 0.7em;
+	border-block-start: 1px solid var(--labmates-rule);
+}
+
+.wp-block-labmates-roster .is-layout-list .labmates-person__name { font-size: 1em; }
+
+.wp-block-labmates-roster .is-layout-list .labmates-person__was,
+.wp-block-labmates-roster .is-layout-list .labmates-person__now {
+	margin: 0;
+	font-size: 0.9375em;
+	line-height: 1.4;
+}
+
+.wp-block-labmates-roster .labmates-person__years { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.wp-block-labmates-roster .labmates-person__now-label { color: var(--labmates-quiet); }
+
+/* In an ordinary content column three columns crowd each other: names break
+   in two and every destination wraps.  So who they were tucks under the name,
+   and where they went keeps the wider half to itself.  50rem, so a 740-pixel
+   column beside a sidebar (GeneratePress's default) counts as ordinary. */
+@container (max-width: 50rem) {
+	.wp-block-labmates-roster .labmates-people.is-layout-list { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); }
+	.wp-block-labmates-roster .is-layout-list .labmates-person { row-gap: 0.1em; }
+	.wp-block-labmates-roster .is-layout-list .labmates-person__name,
+	.wp-block-labmates-roster .is-layout-list .labmates-person__was { grid-column: 1; }
+	.wp-block-labmates-roster .is-layout-list .labmates-person__now { grid-column: 2; grid-row: 1 / span 2; }
+}
+
+@container (max-width: 30rem) {
+	.wp-block-labmates-roster .labmates-people.is-layout-list { grid-template-columns: 1fr; }
+	.wp-block-labmates-roster .is-layout-list .labmates-person__now { grid-column: 1; grid-row: auto; }
+}
+
+/* A sub-heading inside the alumni list, when alumni are grouped by what they were. */
+.wp-block-labmates-roster .labmates-section__subtitle {
+	margin: calc(var(--labmates-space) * 1.75) 0 0.5em;
+	font-size: 1em;
+	color: var(--labmates-quiet);
+}

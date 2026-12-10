@@ -1,0 +1,48 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "labmates/papers",
+	"version": "0.2.1",
+	"title": "Papers",
+	"category": "widgets",
+	"icon": "book-alt",
+	"description": "Your group's publications, from teachPress.",
+	"keywords": [ "papers", "publications", "teachpress" ],
+	"textdomain": "labmates",
+	"attributes": {
+		"person": {
+			"type": "integer",
+			"minimum": 0,
+			"default": 0
+		},
+		"byYear": {
+			"type": "boolean",
+			"default": true
+		},
+		"latest": {
+			"type": "integer",
+			"minimum": 0,
+			"maximum": 300,
+			"default": 0
+		}
+	},
+	"supports": {
+		"html": false,
+		"align": [ "wide", "full" ],
+		"color": {
+			"text": true,
+			"background": true,
+			"link": true
+		},
+		"spacing": {
+			"margin": true,
+			"padding": true
+		},
+		"typography": {
+			"fontSize": true,
+			"lineHeight": true
+		}
+	},
+	"editorScript": "file:./index.js",
+	"style": [ "file:./style-index.css", "labmates-roster-style" ]
+}

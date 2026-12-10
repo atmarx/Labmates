@@ -1,0 +1,300 @@
+[
+	{
+		"name": "Imogen Vasquez-Thorne",
+		"section": "principal-investigator",
+		"role": "Professor of Marine Sciences",
+		"seed": 12,
+		"blurb": "Imogen studies what happens to carbon where rivers meet the sea: who eats it, who buries it, and how fast a marsh can keep up with a rising tide. She started the lab in 2011 with one boat and a borrowed freezer.",
+		"links": [
+			{
+				"kind": "google-scholar",
+				"url": "https://example.org/imogen/google-scholar"
+			},
+			{
+				"kind": "orcid",
+				"url": "https://example.org/imogen/orcid"
+			},
+			{
+				"kind": "website",
+				"url": "https://example.org/imogen/website"
+			}
+		],
+		"meta": {
+			"labmates_pronouns": "she/her",
+			"labmates_email": "imogen@example.org",
+			"labmates_show_email": true
+		}
+	},
+	{
+		"name": "Kwabena Asante-Liu",
+		"section": "postdoctoral-researchers",
+		"role": "Postdoctoral fellow",
+		"seed": 203,
+		"blurb": "Builds the lab's sequencing pipeline and argues with it daily.",
+		"links": [
+			{
+				"kind": "google-scholar",
+				"url": "https://example.org/kwabena/google-scholar"
+			},
+			{
+				"kind": "github",
+				"url": "https://example.org/kwabena/github"
+			}
+		],
+		"meta": {
+			"labmates_pronouns": "he/him"
+		}
+	},
+	{
+		"name": "Solveig Marrow",
+		"section": "postdoctoral-researchers",
+		"role": "Postdoctoral researcher",
+		"seed": 148,
+		"blurb": "Measures methane coming off mudflats at low tide, mostly at four in the morning.",
+		"links": [
+			{
+				"kind": "orcid",
+				"url": "https://example.org/solveig/orcid"
+			},
+			{
+				"kind": "website",
+				"url": "https://example.org/solveig/website"
+			}
+		],
+		"meta": {}
+	},
+	{
+		"name": "Tavita Faleolo",
+		"section": "graduate-students",
+		"role": "PhD candidate",
+		"seed": 31,
+		"blurb": "Mangrove roots and the microbes that live on them.",
+		"links": [
+			{
+				"kind": "google-scholar",
+				"url": "https://example.org/tavita/google-scholar"
+			}
+		],
+		"meta": {}
+	},
+	{
+		"name": "Noor El-Hadary",
+		"section": "graduate-students",
+		"role": "PhD student",
+		"seed": 276,
+		"blurb": "Models how a marsh drowns, so that fewer of them have to.",
+		"links": [
+			{
+				"kind": "github",
+				"url": "https://example.org/noor/github"
+			},
+			{
+				"kind": "website",
+				"url": "https://example.org/noor/website"
+			}
+		],
+		"meta": {
+			"labmates_pronouns": "she/her"
+		}
+	},
+	{
+		"name": "Jasper Quillfeather",
+		"section": "graduate-students",
+		"role": "PhD student",
+		"seed": 95,
+		"blurb": "Iron, sulfur, and the smell of a salt marsh in August.",
+		"links": [],
+		"meta": {}
+	},
+	{
+		"name": "Mirembe Nakato",
+		"section": "graduate-students",
+		"role": "MS student",
+		"seed": 334,
+		"blurb": "Oyster reefs as carbon accountants.",
+		"links": [
+			{
+				"kind": "orcid",
+				"url": "https://example.org/mirembe/orcid"
+			}
+		],
+		"meta": {}
+	},
+	{
+		"name": "Dmitri Oyelaran-Voss",
+		"section": "graduate-students",
+		"role": "PhD student",
+		"seed": 0,
+		"blurb": "Joined this autumn. Still choosing between two good projects.",
+		"links": [],
+		"meta": {}
+	},
+	{
+		"name": "Pilar Ambrosetti",
+		"section": "undergraduates",
+		"role": "Biology, class of 2027",
+		"seed": 60,
+		"blurb": "",
+		"links": [],
+		"meta": {}
+	},
+	{
+		"name": "Chen Yaxley",
+		"section": "undergraduates",
+		"role": "Environmental engineering, class of 2027",
+		"seed": 181,
+		"blurb": "",
+		"links": [],
+		"meta": {}
+	},
+	{
+		"name": "Oluwaseun Brandt",
+		"section": "undergraduates",
+		"role": "Chemistry, class of 2028",
+		"seed": 0,
+		"blurb": "",
+		"links": [],
+		"meta": {}
+	},
+	{
+		"name": "Freya Nightingale-Okoro",
+		"section": "undergraduates",
+		"role": "Summer research fellow",
+		"seed": 300,
+		"blurb": "",
+		"links": [],
+		"meta": {}
+	},
+	{
+		"name": "Tomasz Wren",
+		"section": "undergraduates",
+		"role": "Geology, class of 2026",
+		"seed": 230,
+		"blurb": "",
+		"links": [],
+		"meta": {}
+	},
+	{
+		"name": "Aiyana Delacroix",
+		"section": "undergraduates",
+		"role": "Biology, class of 2028",
+		"seed": 5,
+		"blurb": "",
+		"links": [],
+		"meta": {}
+	},
+	{
+		"name": "Rosalind Achterberg",
+		"section": "staff",
+		"role": "Lab manager",
+		"seed": 118,
+		"blurb": "",
+		"links": [],
+		"meta": {}
+	},
+	{
+		"name": "Henrik Sato-Bello",
+		"section": "graduate-students",
+		"role": "PhD",
+		"seed": 0,
+		"blurb": "",
+		"links": [],
+		"meta": {
+			"labmates_status": "alumni",
+			"labmates_year_joined": 2019,
+			"labmates_year_left": 2024,
+			"labmates_now_at": "Assistant Professor, Halvering Institute of Technology",
+			"labmates_now_at_url": "https://example.org/halvering"
+		}
+	},
+	{
+		"name": "Lucia Fenwick",
+		"section": "postdoctoral-researchers",
+		"role": "Postdoc",
+		"seed": 0,
+		"blurb": "",
+		"links": [],
+		"meta": {
+			"labmates_status": "alumni",
+			"labmates_year_joined": 2021,
+			"labmates_year_left": 2023,
+			"labmates_now_at": "Research scientist, Estuary Analytics",
+			"labmates_now_at_url": ""
+		}
+	},
+	{
+		"name": "Bashir Tindall",
+		"section": "graduate-students",
+		"role": "MS",
+		"seed": 0,
+		"blurb": "",
+		"links": [],
+		"meta": {
+			"labmates_status": "alumni",
+			"labmates_year_joined": 2021,
+			"labmates_year_left": 2023,
+			"labmates_now_at": "PhD student, Port Aldous University",
+			"labmates_now_at_url": ""
+		}
+	},
+	{
+		"name": "Calliope Adeyemi",
+		"section": "undergraduates",
+		"role": "Undergraduate",
+		"seed": 0,
+		"blurb": "",
+		"links": [],
+		"meta": {
+			"labmates_status": "alumni",
+			"labmates_year_joined": 2020,
+			"labmates_year_left": 2022,
+			"labmates_now_at": "MD/PhD student, Corriveau School of Medicine",
+			"labmates_now_at_url": ""
+		}
+	},
+	{
+		"name": "Wren Kazmierczak",
+		"section": "graduate-students",
+		"role": "PhD",
+		"seed": 0,
+		"blurb": "",
+		"links": [],
+		"meta": {
+			"labmates_status": "alumni",
+			"labmates_year_joined": 2016,
+			"labmates_year_left": 2022,
+			"labmates_now_at": "Staff scientist at a national laboratory",
+			"labmates_now_at_url": ""
+		}
+	},
+	{
+		"name": "Ignatius Park",
+		"section": "postdoctoral-researchers",
+		"role": "Postdoc",
+		"seed": 0,
+		"blurb": "",
+		"links": [],
+		"meta": {
+			"labmates_status": "alumni",
+			"labmates_year_joined": 2017,
+			"labmates_year_left": 2020,
+			"labmates_now_at": "Associate Professor, Saltmarsh State University",
+			"labmates_now_at_url": "https://example.org/saltmarsh"
+		}
+	},
+	{
+		"name": "Mei-Lin Darrow",
+		"section": "staff",
+		"role": "Lab manager",
+		"seed": 0,
+		"blurb": "",
+		"links": [],
+		"meta": {
+			"labmates_status": "alumni",
+			"labmates_year_joined": 2015,
+			"labmates_year_left": 2019,
+			"labmates_now_at": "",
+			"labmates_now_at_url": ""
+		}
+	}
+]

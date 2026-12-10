@@ -1,0 +1,11 @@
+/*
+ * The Papers block: the theme's clothes, as the roster's are.  Its two
+ * measures are the roster's; the list's rules are the roster's
+ * stylesheet's, which block.json loads beside this one.
+ */
+.wp-block-labmates-papers {
+	--labmates-space: 1em;
+	--labmates-quiet: color-mix(in srgb, currentColor 75%, transparent);
+}
+
+.wp-block-labmates-papers > .labmates-papers__year:first-child { margin-block-start: 0; }

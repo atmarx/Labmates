@@ -1,0 +1,591 @@
+/*
+ * The editor only: the controls laid over the server's drawing, and the
+ * forms.  Built to build/roster/index.css and loaded as the block's
+ * editorStyle, so it is never on the public page.  It changes nothing in
+ * how the drawing itself is laid out.
+ */
+
+.is-labmates-editing .labmates-person {
+	position: relative;
+	cursor: grab;
+	touch-action: none;
+}
+
+/* The toolbar, in the block toolbar's own look: white, one dark hairline,
+ * square corners, plain dark text, a hairline between controls.  It sits at
+ * the person's top edge, start corner: on the photo in Cards and Feature,
+ * where the name is below or beside it, and just above the person in
+ * Compact and List, where the name is at the top.  It is out of sight until
+ * the person is hovered, anything in it has focus, or the person is the
+ * last one acted on; it stays in the tab order the whole time, so Tab
+ * reaches it.  It is positioned, so showing it moves nothing. */
+.labmates-edit-tools {
+	position: absolute;
+	inset-block-start: 0;
+	inset-inline-start: 0;
+	z-index: 2;
+	max-inline-size: 100%;
+	cursor: default;
+}
+
+.is-layout-compact > .labmates-person > .labmates-edit-tools,
+.is-layout-list > .labmates-person > .labmates-edit-tools {
+	inset-block-start: auto;
+	inset-block-end: 100%;
+}
+
+.labmates-edit-tools__bar {
+	display: flex;
+	flex-wrap: wrap;
+	background: #fff;
+	border: 1px solid #1e1e1e;
+	border-radius: 2px;
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+	font-size: 13px;
+	line-height: 1;
+	opacity: 0;
+	transition: opacity 0.1s;
+}
+
+.labmates-person:hover > .labmates-edit-tools .labmates-edit-tools__bar,
+.labmates-person.is-labmates-last > .labmates-edit-tools .labmates-edit-tools__bar,
+.labmates-edit-tools:focus-within .labmates-edit-tools__bar {
+	opacity: 1;
+}
+
+.labmates-edit-tools__bar > * {
+	flex: 0 0 auto;
+}
+
+.labmates-edit-tools__bar > * + * {
+	border-inline-start: 1px solid #1e1e1e;
+}
+
+.labmates-edit-tools__bar .labmates-edit-tools__button.components-button {
+	block-size: 32px;
+	padding: 0 7px;
+	gap: 0;
+	border-radius: 0;
+	color: #1e1e1e;
+	background: transparent;
+	font-size: 13px;
+	font-weight: 400;
+	white-space: nowrap;
+	box-shadow: none;
+}
+
+.labmates-edit-tools__bar .labmates-edit-tools__button.components-button:hover {
+	color: var(--wp-admin-theme-color, #3858e9);
+}
+
+.labmates-edit-tools__bar .labmates-edit-tools__button.components-button:focus-visible {
+	outline: 2px solid var(--wp-admin-theme-color, #3858e9);
+	outline-offset: -3px;
+	box-shadow: none;
+}
+
+.labmates-edit-tools__chevron {
+	margin-inline-start: 1px;
+	margin-inline-end: -4px;
+	fill: currentcolor;
+}
+
+/* A card too narrow for one row (small cards, a phone): Edit and Move on
+ * the first, the third control the whole width under them. */
+.is-layout-cards > .labmates-person {
+	container-type: inline-size;
+}
+
+@container (max-width: 179px) {
+
+	.labmates-edit-tools__bar {
+		display: grid;
+		grid-template-columns: auto auto;
+	}
+
+	.labmates-edit-tools__bar > :nth-child(3) {
+		grid-column: 1 / -1;
+		border-block-start: 1px solid #1e1e1e;
+		border-inline-start: 0;
+	}
+
+	.labmates-edit-tools__bar > :nth-child(3) .components-button {
+		inline-size: 100%;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+	.labmates-edit-tools__bar {
+		transition: none;
+	}
+}
+
+.labmates-person.is-labmates-dragging {
+	opacity: 0.4;
+}
+
+.is-labmates-drop-before,
+.is-labmates-drop-after {
+	position: relative;
+}
+
+.is-labmates-drop-before::before,
+.is-labmates-drop-after::after {
+	content: "";
+	position: absolute;
+	z-index: 3;
+	inset-block: 0;
+	inline-size: 4px;
+	background: var(--wp-admin-theme-color, #3858e9);
+	border-radius: 2px;
+}
+
+.is-labmates-drop-before::before {
+	inset-inline-start: -6px;
+}
+
+.is-labmates-drop-after::after {
+	inset-inline-end: -6px;
+}
+
+.is-labmates-drop-into {
+	outline: 3px dashed var(--wp-admin-theme-color, #3858e9);
+	outline-offset: 4px;
+	min-block-size: 3rem;
+}
+
+/* A section with nobody in it is drawn in the editor only, greyed. */
+.is-labmates-editing [data-labmates-empty="1"] > :is(h2, h3, h4) {
+	opacity: 0.55;
+}
+
+/* Its Add button below is the dashed area; the empty list takes no room
+ * until something is dragged over it. */
+.is-labmates-editing [data-labmates-empty="1"] > ul {
+	min-block-size: 0;
+	margin-block-end: 0;
+}
+
+/* "Hidden", drawn by the server on a hidden person. */
+.is-labmates-editing [data-labmates-hidden="1"] {
+	outline: 1px dashed currentcolor;
+	outline-offset: 2px;
+}
+
+/* "Waiting for their agreement": published, not shown.  Dotted, so it is
+ * not taken for "Hidden", and the label is filled. */
+.is-labmates-editing [data-labmates-waiting="1"] {
+	outline: 2px dotted currentcolor;
+	outline-offset: 2px;
+}
+
+/* Both labels come last in a person, on a row of their own in the layouts
+ * that are grids, so they never sit under the toolbar or squeeze the name. */
+.is-labmates-editing .labmates-person__waiting,
+.is-labmates-editing .labmates-person__hidden {
+	grid-column: 1 / -1;
+	justify-self: start;
+	inline-size: fit-content;
+}
+
+.is-labmates-editing .labmates-person__waiting {
+	display: inline-block;
+	margin: 0.4rem 0 0;
+	padding: 0 0.4em;
+	border-radius: 2px;
+	background: #1e1e1e;
+	color: #fff;
+	font-size: 0.8em;
+}
+
+/* A photo nobody has recorded an agreement to: the page shows initials. */
+.is-labmates-editing [data-labmates-photo-waiting="1"] {
+	outline: 2px dotted currentcolor;
+	outline-offset: -2px;
+	filter: grayscale(1);
+	opacity: 0.6;
+}
+
+.is-labmates-editing .labmates-person__hidden {
+	display: inline-block;
+	margin: 0.4rem 0 0;
+	padding: 0 0.4em;
+	border: 1px solid currentcolor;
+	border-radius: 2px;
+	font-size: 0.8em;
+}
+
+.labmates-edit-add {
+	margin-block: 0.75rem 1.5rem;
+}
+
+/* The whole width, dashed, in the editor's colour: a large target, and
+ * plainly not part of the page a visitor sees. */
+.labmates-edit-add .labmates-edit-add__button.components-button {
+	justify-content: center;
+	inline-size: 100%;
+	min-block-size: 48px;
+	border: 1px dashed currentcolor;
+	border-radius: 2px;
+	font-size: 13px;
+	text-decoration: none;
+}
+
+.labmates-edit-add .labmates-edit-add__button.components-button:hover {
+	background: rgba(var(--wp-admin-theme-color--rgb, 56, 88, 233), 0.04);
+}
+
+.labmates-edit-nudge {
+	font-size: 0.9em;
+}
+
+/* Under an alumni list: quiet, small, in the theme's own colours. */
+.wp-block-labmates-roster .labmates-edit-alumni-photos__line {
+	margin-block: 0.75rem 0;
+	font-size: 0.875em;
+	color: var(--labmates-quiet, inherit);
+}
+
+.wp-block-labmates-roster .labmates-edit-alumni-photos__line .components-button.is-link {
+	font-size: inherit;
+}
+
+.labmates-edit-empty {
+	padding: 2rem;
+	border: 1px dashed currentcolor;
+	text-align: center;
+}
+
+.labmates-edit-empty__import {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+	justify-content: center;
+	margin-block-start: 16px;
+}
+
+/* The list the import ends with. */
+.labmates-import-dialog {
+	max-width: 40rem;
+}
+
+.labmates-import-part h2 {
+	font-size: 1em;
+	margin-block-end: 4px;
+}
+
+.labmates-import-part ul {
+	margin-inline-start: 1.5em;
+	list-style: disc;
+}
+
+/* The forms are drawn in the editor's own document, over the page. */
+.labmates-form form > * + *,
+.labmates-alumni form > * + * {
+	margin-block-start: 16px;
+}
+
+/* The top of the form: the photo, and beside it the name and the role.
+ * Stacked when the form is too narrow for both. */
+.labmates-form form {
+	container-type: inline-size;
+}
+
+.labmates-form__top {
+	display: grid;
+	gap: 16px;
+}
+
+@container (min-width: 400px) {
+
+	.labmates-form__top {
+		grid-template-columns: 156px minmax(0, 1fr);
+		align-items: start;
+	}
+
+	.labmates-form__top .labmates-form__drop {
+		inline-size: 100%;
+	}
+}
+
+.labmates-form__who > * + * {
+	margin-block-start: 16px;
+}
+
+/* "now", fixed, before the box for where a former member went: the page
+ * prints it there (SPEC §13.3). */
+.labmates-form__now {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+}
+
+.labmates-form__now input {
+	flex: 1;
+	min-inline-size: 0;
+}
+
+.labmates-form__photo,
+.labmates-form__photo-notes {
+	display: grid;
+	gap: 8px;
+	justify-items: start;
+}
+
+.labmates-form__drop {
+	position: relative;
+	display: grid;
+	place-items: center;
+	inline-size: 156px;
+	aspect-ratio: 4 / 5;
+	border: 1px dashed #757575;
+	border-radius: 2px;
+	overflow: hidden;
+}
+
+.labmates-form__drop.is-shape-square,
+.labmates-form__drop.is-shape-circle {
+	aspect-ratio: 1;
+}
+
+.labmates-form__drop.is-shape-circle {
+	border-radius: 50%;
+}
+
+.labmates-form__drop .components-form-file-upload .components-button {
+	padding-inline: 10px;
+}
+
+.labmates-form__photo-notes {
+	justify-items: stretch;
+}
+
+.labmates-form__picture {
+	inline-size: 100%;
+	block-size: 100%;
+	object-fit: cover;
+}
+
+.labmates-form__photo-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 8px;
+	align-items: center;
+}
+
+.labmates-form__note {
+	margin: 0;
+	color: #1e1e1e;
+	font-size: 12px;
+}
+
+.labmates-form__link-rows {
+	margin: 0 0 8px;
+	padding: 0;
+	list-style: none;
+}
+
+.labmates-form__link-rows li {
+	display: grid;
+	grid-template-columns: 11rem 1fr auto;
+	gap: 8px;
+	align-items: center;
+}
+
+.labmates-form__link-url {
+	overflow-wrap: anywhere;
+}
+
+/* "Their papers": a fieldset that reads as one more field, with its rows of ticks. */
+.labmates-form__papers {
+	margin: 16px 0;
+	padding: 0;
+	border: 0;
+}
+
+.labmates-form__papers legend {
+	margin-block-end: 4px;
+	padding: 0;
+	font-size: 11px;
+	font-weight: 500;
+	text-transform: uppercase;
+}
+
+.labmates-form__papers .labmates-form__note {
+	margin-block-end: 8px;
+}
+
+.labmates-form__paper-rows {
+	margin: 8px 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+/* Each tick at least 24 pixels from the next (WCAG 2.2, target size). */
+.labmates-form__paper-rows li + li {
+	margin-block-start: 12px;
+}
+
+.labmates-form__links .is-refused input {
+	border-color: #cc1818;
+}
+
+.labmates-form__agree {
+	padding: 8px 12px;
+	border: 1px solid #ddd;
+	border-radius: 2px;
+}
+
+.labmates-form__agree.is-refused {
+	border: 2px solid #cc1818;
+}
+
+/* The three ways on one line, after "How:", once the box is ticked. */
+.labmates-form__how {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 16px;
+	margin: 8px 0 4px;
+	padding: 0;
+	border: 0;
+}
+
+.labmates-form__how legend {
+	float: inline-start;
+	margin: 0;
+	margin-inline-end: 16px;
+	padding: 0;
+	font-size: 13px;
+	font-weight: 400;
+	text-transform: none;
+}
+
+.labmates-form__how .components-radio-control__group-wrapper {
+	flex-direction: row;
+	flex-wrap: wrap;
+	gap: 4px 16px;
+}
+
+.labmates-form__refusal {
+	margin: 8px 0 0;
+	color: #cc1818;
+	font-weight: 600;
+}
+
+.labmates-form__buttons {
+	display: flex;
+	gap: 8px;
+}
+
+/* Save stays in sight however long the person form is. */
+.labmates-form .labmates-form__buttons {
+	position: sticky;
+	inset-block-end: -32px;
+	z-index: 1;
+	display: flex;
+	gap: 8px;
+	margin-inline: -32px;
+	padding: 12px 32px 32px;
+	background: #fff;
+	border-block-start: 1px solid #e0e0e0;
+}
+
+.labmates-form .components-modal__content {
+	scroll-padding-block-end: 96px;
+}
+
+.labmates-form__remove {
+	margin-block-start: 32px;
+	text-align: end;
+}
+
+.labmates-remove__choice + .labmates-remove__choice {
+	margin-block-start: 24px;
+	padding-block-start: 16px;
+	border-block-start: 1px solid #ddd;
+}
+
+.labmates-remove__choice h2 {
+	margin: 0 0 8px;
+	font-size: 1rem;
+}
+
+.labmates-sections__list {
+	margin: 0 0 16px;
+	padding: 0;
+	list-style: none;
+}
+
+/* Two rows each: the handle and the name; then the layout, up, down and
+ * Remove.  The fields are labelled for screen readers only: the name is
+ * its own label, and the layout's options say what they are. */
+.labmates-sections__row {
+	display: grid;
+	grid-template-columns: 20px minmax(0, 1fr);
+	gap: 6px 4px;
+	align-items: center;
+	padding: 10px 0;
+	border-block-end: 1px solid #ddd;
+}
+
+.labmates-sections__handle {
+	cursor: grab;
+	user-select: none;
+	white-space: nowrap;
+	letter-spacing: -3px;
+	color: #757575;
+	line-height: 1;
+}
+
+.labmates-sections__row .components-base-control,
+.labmates-sections__row .components-base-control__field {
+	margin: 0;
+}
+
+.labmates-sections__controls {
+	grid-column: 1 / -1;
+	min-inline-size: 0;
+	display: flex;
+	gap: 2px;
+	align-items: center;
+}
+
+.labmates-sections__controls > :first-child {
+	flex: 1 1 auto;
+	min-inline-size: 0;
+	margin-inline-end: 4px;
+}
+
+.labmates-sections__controls .labmates-sections__remove {
+	flex: 0 0 auto;
+	padding-inline: 6px;
+}
+
+.labmates-sections__add {
+	display: grid;
+	gap: 8px;
+}
+
+.labmates-settings__pick {
+	margin: 12px 0 0;
+	padding: 0;
+	border: 0;
+}
+
+/* A link-styled button is still a target: at least 24px (WCAG 2.5.8). */
+.labmates-form__more,
+.labmates-edit-nudge .components-button,
+.labmates-edit-add__button {
+	min-block-size: 24px;
+}
+
+/* What a removal just cost, said once at the top of the roster. */
+.wp-block-labmates-roster .labmates-after-removal {
+	margin: 0 0 1em;
+	padding: 0.75em 1em;
+	border-left: 4px solid currentColor;
+	font-size: 0.875em;
+}

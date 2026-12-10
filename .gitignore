@@ -1,0 +1,9 @@
+/node_modules/
+/vendor/
+/build/
+/release/
+/*.zip
+/test-results/
+/playwright-report/
+/artifacts/
+.phpunit.result.cache
