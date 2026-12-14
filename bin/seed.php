@@ -1,8 +1,10 @@
 <?php
 /**
  * Development only, never shipped.  Fills the development site with the
- * invented lab from design/index.html, with drawn stand-in portraits (nobody
- * real, nothing downloaded), and a "People" page holding the block.
+ * invented lab from design/index.html, with linocut portraits of invented
+ * people (bin/portraits/: drawn by an image model from a written description
+ * of each, nobody real, nothing downloaded at seed time), and a "People"
+ * page holding the block.
  *
  * Run: npm run seed, or with block options:
  *     npm run seed                                   # the roster as designed
@@ -39,8 +41,9 @@ function labmates_seed_hsl( $image, $h, $s, $l ) {
 }
 
 /**
- * A stand-in portrait, drawn from a number the way design/index.html draws
- * its own: a head and shoulders on a tinted ground.  Added to the media
+ * A person's portrait: their linocut from bin/portraits/ when there is one,
+ * otherwise a stand-in drawn from a number the way design/index.html draws
+ * its own, a head and shoulders on a tinted ground.  Added to the media
  * library with its description.
  *
  * @param int    $seed The number.
@@ -48,6 +51,12 @@ function labmates_seed_hsl( $image, $h, $s, $l ) {
  * @return int Attachment ID.
  */
 function labmates_seed_portrait( $seed, $name ) {
+	$painted = __DIR__ . '/portraits/' . sanitize_title( $name ) . '.jpg';
+	if ( is_file( $painted ) ) {
+		$file = wp_tempnam( 'labmates-seed' ) . '.jpg';
+		copy( $painted, $file );
+		return labmates_seed_media( $file, $name, 'jpg', 'Linocut portrait of ' . $name );
+	}
 	$image = imagecreatetruecolor( 640, 800 );
 	$tilt  = ( $seed % 7 ) - 3;
 	imagefill( $image, 0, 0, labmates_seed_hsl( $image, $seed, 0.28, 0.78 ) );
@@ -56,10 +65,22 @@ function labmates_seed_portrait( $seed, $name ) {
 	imagefilledellipse( $image, 320 + $tilt * 5, 328, 250, 294, labmates_seed_hsl( $image, ( $seed * 3 ) % 40 + 15, 0.38, ( 52 + ( $seed % 5 ) * 6 ) / 100 ) );
 	$file = wp_tempnam( 'labmates-seed' ) . '.png';
 	imagepng( $image, $file );
+	return labmates_seed_media( $file, $name, 'png', 'Photo of ' . $name );
+}
 
+/**
+ * Adds a seed portrait to the media library, with its description.
+ *
+ * @param string $file Temporary file, moved into the library.
+ * @param string $name Whose portrait it is.
+ * @param string $ext  File extension.
+ * @param string $alt  Its description.
+ * @return int Attachment ID.
+ */
+function labmates_seed_media( $file, $name, $ext, $alt ) {
 	$id = media_handle_sideload(
 		array(
-			'name'     => sanitize_title( $name ) . '.png',
+			'name'     => sanitize_title( $name ) . '.' . $ext,
 			'tmp_name' => $file,
 		),
 		0,
@@ -69,7 +90,7 @@ function labmates_seed_portrait( $seed, $name ) {
 	if ( is_wp_error( $id ) ) {
 		WP_CLI::error( $id );
 	}
-	update_post_meta( $id, '_wp_attachment_image_alt', 'Photo of ' . $name );
+	update_post_meta( $id, '_wp_attachment_image_alt', $alt );
 	update_post_meta( $id, '_labmates_seed', 1 );
 	return $id;
 }
