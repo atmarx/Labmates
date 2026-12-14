@@ -19,15 +19,10 @@ import { useEffect, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 
 import PersonForm from '../roster/person-form';
-import { listSections, savePerson } from '../roster/api';
+import { REFUSAL, listSections, savePerson } from '../roster/api';
 
 const TYPE = 'labmates_person';
 const PANEL = 'labmates-person-screen/labmates-about';
-const REFUSALS = [
-	'labmates_listing_agreement_required',
-	'labmates_agreement_how_required',
-	'labmates_photo_agreement_required',
-];
 
 // Kept elsewhere: the photo, blurb, section and order are the form's.
 const PANELS = [
@@ -70,7 +65,7 @@ function About() {
 	// Someone just added here has no name: nothing to write a page about yet.
 	const [ open, setOpen ] = useState( person.status === 'auto-draft' );
 	const [ sections, setSections ] = useState( [] );
-	const fresh = person.status === 'auto-draft';
+	const isAutoDraft = person.status === 'auto-draft';
 	const isPerson = person.type === TYPE;
 
 	useEffect( () => {
@@ -97,7 +92,7 @@ function About() {
 
 	// No page yet: a line at the top of the editor, with the switch.
 	useEffect( () => {
-		if ( ! isPerson || fresh || person.ownPage ) {
+		if ( ! isPerson || isAutoDraft || person.ownPage ) {
 			removeNotice( 'labmates-no-page' );
 			return;
 		}
@@ -142,7 +137,7 @@ function About() {
 			}
 		);
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [ isPerson, fresh, person.ownPage, person.listed, person.name ] );
+	}, [ isPerson, isAutoDraft, person.ownPage, person.listed, person.name ] );
 
 	// The screen's own Publish or Update, refused by the server's agreement
 	// rule: its sentence, without core's "Publishing failed.", and the way to
@@ -151,7 +146,7 @@ function About() {
 		const code = person.error?.code;
 		const shown = person.notices.find( ( n ) => n.id === 'editor-save' );
 		if (
-			REFUSALS.includes( code ) &&
+			Object.values( REFUSAL ).includes( code ) &&
 			shown?.content !== person.error.message
 		) {
 			createNotice( 'error', person.error.message, {
@@ -172,7 +167,7 @@ function About() {
 				title={ sprintf(
 					/* translators: %s: a person's name. */
 					__( 'About %s', 'labmates' ),
-					fresh || ! person.name
+					isAutoDraft || ! person.name
 						? __( 'them', 'labmates' )
 						: person.name
 				) }

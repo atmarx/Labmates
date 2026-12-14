@@ -193,8 +193,8 @@ export async function saveAll( requests ) {
 
 /**
  * teachPress's authors whose names hold a word of what was typed, each
- * with its count: our one route of our own.  It is not there (404) when
- * teachPress is not ready.
+ * with its count: one of the plugin's two routes of its own.  It is not
+ * there (404) when teachPress is not ready.
  *
  * @param {string} search What was typed.
  * @return {Promise<Array<{id:number, name:string, count:number}>>} Authors.
@@ -206,7 +206,8 @@ export const searchAuthors = ( search ) =>
 
 /**
  * Brings people in, from Team Members or, given a page, from that page's
- * copy: the plugin's other route of its own.  It answers the closing list
+ * copy: the other of the plugin's two routes of its own.  It answers the
+ * closing list
  * (docs/editing-api.md §6).
  *
  * With records, given a page: brings nobody in, and redraws that page's copy
@@ -222,6 +223,17 @@ export const runImport = ( page, records = false ) =>
 		method: 'POST',
 		data: page ? { page, ...( records ? { records } : {} ) } : {},
 	} );
+
+/**
+ * The error codes with which the server refuses to show someone without the
+ * agreement it needs (labmates_agreement_refusal(), includes/editing.php).
+ * The form turns each into a line beside the box to tick.
+ */
+export const REFUSAL = {
+	listing: 'labmates_listing_agreement_required',
+	how: 'labmates_agreement_how_required',
+	photo: 'labmates_photo_agreement_required',
+};
 
 export const personPath = ( id ) => `${ PEOPLE }/${ id }`;
 export const sectionPath = ( id ) => `${ SECTIONS }/${ id }`;

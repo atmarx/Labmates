@@ -211,12 +211,14 @@ export default function RemoveDialog( {
 	onDelete,
 	onCancel,
 } ) {
-	const onDeleteTruth = person.labmates_photo?.on_delete || {
+	// What deleting them for good would do to their photo, as the server
+	// worked it out when the person was read.
+	const photoFate = person.labmates_photo?.on_delete || {
 		reason: 'no_photo',
 	};
 	const [ photoToo, setPhotoToo ] = useState( true );
 	const name = person.title?.raw || '';
-	const kept = keptLine( onDeleteTruth );
+	const kept = keptLine( photoFate );
 	const team = stillInTeamMembers( person.labmates_team_members );
 
 	return (
@@ -284,7 +286,7 @@ export default function RemoveDialog( {
 						'labmates'
 					) }
 				</p>
-				{ onDeleteTruth.deleted && (
+				{ photoFate.deleted && (
 					<CheckboxControl
 						label={ __( 'Delete their photo too', 'labmates' ) }
 						checked={ photoToo }
@@ -302,7 +304,7 @@ export default function RemoveDialog( {
 					variant="primary"
 					isDestructive
 					onClick={ () =>
-						onDelete( onDeleteTruth.deleted ? ! photoToo : false )
+						onDelete( photoFate.deleted ? ! photoToo : false )
 					}
 					disabled={ busy }
 					accessibleWhenDisabled

@@ -96,18 +96,37 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 	const { selectBlock } = useDispatch( 'core/block-editor' );
 	const interfaceStore = useDispatch( 'core/interface' );
 
+	// The server's drawing as fetched, wrapped as { rendered } so that the
+	// same markup fetched again is still a change; null until the first.
 	const [ html, setHtml ] = useState( null );
 	const [ problem, setProblem ] = useState( '' );
+	// A redraw counter: bumping it fetches the drawing again.  It is also
+	// in the portals' keys, so each redraw mounts the controls anew in
+	// the new hosts.
 	const [ version, setVersion ] = useState( 0 );
+	// What readDrawing() made of html: a Drawing (drawing.js), laid into
+	// the canvas.
 	const [ layout, setLayout ] = useState( null );
+	// Every section, from the REST API, for the form's select and the
+	// settings; layout.sections holds only those drawn.
 	const [ sections, setSections ] = useState( [] );
+	// The person form's props ( { id, section, order } ), or null.
 	const [ form, setForm ] = useState( null );
+	// The open dialog, by kind: { kind: 'alumni', person, record },
+	// { kind: 'records' }, { kind: 'import', list }, { kind: 'convert' } or
+	// { kind: 'remove', record }; or null.
 	const [ dialog, setDialog ] = useState( null );
 	const [ busy, setBusy ] = useState( false );
 	const [ removalOpen, setRemovalOpen ] = useState( false );
 	const canvas = useRef();
+	// The same Drawing as layout, for the drag handlers, which are bound
+	// once and must not read a stale copy.
 	const layoutRef = useRef( null );
+	// Where focus goes after the next redraw: { person, tool, scroll } for
+	// a person's toolbar button (scroll: bring them into view), or
+	// { section } for a section's Add button.  Read once, then cleared.
 	const focusNext = useRef( null );
+	// The person last acted on, whose toolbar stays showing.
 	const lastActed = useRef( null );
 
 	const redraw = useCallback( () => setVersion( ( n ) => n + 1 ), [] );
@@ -250,6 +269,8 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 		'';
 
 	// A move, by drag or by the Move menu: one batch of saves, then Undo.
+	// After a drag, drag.js has already moved the element on screen; the
+	// redraw at the end confirms it, or puts it back if a save failed.
 	const move = async ( person, term, index, tool ) => {
 		const plan = planMove(
 			layout.sections,
@@ -315,6 +336,8 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 		} );
 	};
 
+	// A person's toolbar (overlay.js) calls this with one of: 'edit',
+	// 'move' (extra: { term, index }), 'alumni' or 'bring-back'.
 	const act = async ( action, person, extra ) => {
 		if ( action === 'edit' ) {
 			openForm( person.id );
@@ -503,6 +526,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 		redraw();
 	};
 
+	// Dragging is on only while no form or dialog is open over the page.
 	const quiet = ! form && ! dialog;
 	useDrag(
 		canvas,
@@ -521,6 +545,9 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 		selectBlock( clientId );
 		interfaceStore?.enableComplementaryArea?.( 'core', 'edit-post/block' );
 		setRemovalOpen( true );
+		// The sidebar opens and renders the setting after this; wait for
+		// it.  The settings are in the outer document, not the canvas's
+		// iframe, so they are looked for there.
 		window.setTimeout( () => {
 			const input = window.document.querySelector(
 				'.labmates-settings__removal input'

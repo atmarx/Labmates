@@ -1,14 +1,15 @@
 /**
- * The photo, in the person form (design §2, as amended for stage 2b).
+ * The photo, in the person form (design §2).
  *
  * "Upload a photo" is the way in: drop a file or choose one, and it goes
  * straight to the media library with this person as its parent.  Someone
  * new is saved unfinished first, at that moment and not before
- * (SPEC §6.22), so the picture is never anyone's but theirs.  The block editor's own
- * media modal is not used for this, because it makes the page being edited
- * the picture's parent, and the picture would then not be this person's
- * own.  "Choose from your library" opens that modal for a picture that is
- * already there; it is a library picture, and the form says so.
+ * (SPEC §6.22), so the picture is never anyone's but theirs.  The block
+ * editor's own media modal is not used for this, because it makes the page
+ * being edited the picture's parent, and the picture would then not be
+ * this person's own.  "Choose from your library" opens that modal for a
+ * picture that is already there; it is a library picture, and the form
+ * says so.
  */
 import {
 	Button,
@@ -23,6 +24,26 @@ import { __, sprintf } from '@wordpress/i18n';
 import { speak } from '@wordpress/a11y';
 
 import { uploadPhoto } from './api';
+
+/**
+ * The photo as the form holds it: the picture (pictureOf()) and what is
+ * known about it.  Built in three places: from the person as read
+ * (person-form.js), on an upload, and on a choice from the library.
+ *
+ * @typedef {Object} PhotoState
+ * @property {number}  id          Attachment ID.
+ * @property {string}  url         A size to show in the form.
+ * @property {string}  mime        Its MIME type.
+ * @property {boolean} uploadedNow Uploaded in this form and not saved yet,
+ *                                 so the server has not said whether it was
+ *                                 checked.
+ * @property {boolean} library     Chosen from the library: not theirs, and
+ *                                 never changed.
+ * @property {boolean} checked     The server checked it for location.
+ * @property {string}  reason      Why not, or "attached" when it was
+ *                                 checked but carries something more
+ *                                 (labmates_photo_check()).
+ */
 
 /**
  * The picture a form shows, from an attachment as the REST API gives it.
@@ -45,7 +66,7 @@ export function pictureOf( media ) {
  * picture uploaded in this form and not saved yet, the server has not said,
  * so it is told from the file's type; otherwise it is the server's answer.
  *
- * @param {Object} photo The photo state.
+ * @param {PhotoState} photo The photo.
  * @return {string[]} Lines.
  */
 function checkLines( photo ) {
@@ -60,7 +81,7 @@ function checkLines( photo ) {
 		];
 	}
 	const lines = [];
-	const notChecked = photo.fresh
+	const notChecked = photo.uploadedNow
 		? photo.mime !== 'image/jpeg'
 		: ! photo.checked;
 	if ( notChecked ) {
@@ -70,7 +91,7 @@ function checkLines( photo ) {
 				'labmates'
 			)
 		);
-	} else if ( ! photo.fresh && photo.reason === 'attached' ) {
+	} else if ( ! photo.uploadedNow && photo.reason === 'attached' ) {
 		lines.push(
 			__(
 				'Checked for location.  This file also has something attached that we did not look at (a short video, or its editing history).',
@@ -83,7 +104,7 @@ function checkLines( photo ) {
 
 /**
  * @param {Object}      props           Props.
- * @param {Object|null} props.photo     The photo state, or null for none.
+ * @param {?PhotoState} props.photo     The photo, or null for none.
  * @param {Function}    props.onChange  ( photo|null ).
  * @param {Function}    props.forPerson () => Promise of the person's ID,
  *                                      starting them if they are new.
@@ -115,7 +136,7 @@ export default function PhotoField( {
 			const media = await uploadPhoto( file, await forPerson() );
 			onChange( {
 				...pictureOf( media ),
-				fresh: true,
+				uploadedNow: true,
 				library: false,
 				checked: false,
 				reason: '',
@@ -133,7 +154,7 @@ export default function PhotoField( {
 	const choose = ( media ) =>
 		onChange( {
 			...pictureOf( media ),
-			fresh: false,
+			uploadedNow: false,
 			library: true,
 			checked: false,
 			reason: 'not_own',
@@ -231,10 +252,10 @@ export default function PhotoField( {
  * What goes under the photo and the name, the whole width of the form: the
  * lines about what was checked, and the description.
  *
- * @param {Object}   props       Props.
- * @param {Object}   props.photo The photo state.
- * @param {string}   props.alt   The description shown.
- * @param {Function} props.onAlt ( text ).
+ * @param {Object}     props       Props.
+ * @param {PhotoState} props.photo The photo.
+ * @param {string}     props.alt   The description shown.
+ * @param {Function}   props.onAlt ( text ).
  * @return {Element} The notes.
  */
 export function PhotoNotes( { photo, alt, onAlt } ) {

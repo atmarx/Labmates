@@ -29,6 +29,7 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 import { speak } from '@wordpress/a11y';
 
 import {
+	REFUSAL,
 	deletePerson,
 	describeMedia,
 	getMedia,
@@ -43,6 +44,8 @@ import PapersField from './papers-field';
 import PhotoField, { PhotoNotes, pictureOf } from './photo-field';
 import DiscardDialog from './discard-dialog';
 
+// A blurb this many characters long or more gets the "Long for a card"
+// line under it.
 const LONG = 240;
 
 // The switch's reason.  The server refuses in the same words
@@ -85,8 +88,13 @@ const EMPTY = {
 	listed: false,
 	how: '',
 	photoOk: false,
+	// A PhotoState (photo-field.js), or null for none.
 	photo: null,
 	alt: '',
+	// The description is still the default, "Photo of {name}", and follows
+	// the name as it is typed.  It is then sent as '', so the server draws
+	// its own default (labmates_draw_photo()) in the site's language, and
+	// it keeps following the name.
 	altFollows: true,
 };
 
@@ -100,11 +108,11 @@ const EMPTY = {
 function stateOf( person, media ) {
 	const meta = person.meta || {};
 	const agreement = person.labmates_agreement || {};
-	const truth = person.labmates_photo || {};
+	const photoStatus = person.labmates_photo || {};
 	// Someone the dashboard's "Add person" just started: WordPress names
 	// them "Auto Draft"; nobody has said anything about them yet.
-	const fresh = person.status === 'auto-draft';
-	const name = fresh ? '' : ( person.title?.raw ?? '' );
+	const isAutoDraft = person.status === 'auto-draft';
+	const name = isAutoDraft ? '' : ( person.title?.raw ?? '' );
 	const alt = media ? media.alt_text || '' : '';
 	return {
 		...EMPTY,
@@ -125,7 +133,7 @@ function stateOf( person, media ) {
 		yearLeft: meta.labmates_year_left
 			? String( meta.labmates_year_left )
 			: '',
-		hidden: ! fresh && person.status !== 'publish',
+		hidden: ! isAutoDraft && person.status !== 'publish',
 		ownPage: !! meta.labmates_own_page,
 		papers: meta.labmates_papers || [],
 		listed: !! agreement.listed,
@@ -134,10 +142,10 @@ function stateOf( person, media ) {
 		photo: media
 			? {
 					...pictureOf( media ),
-					fresh: false,
-					library: ! truth.own,
-					checked: !! truth.checked,
-					reason: truth.reason || '',
+					uploadedNow: false,
+					library: ! photoStatus.own,
+					checked: !! photoStatus.checked,
+					reason: photoStatus.reason || '',
 				}
 			: null,
 		alt: alt || photoOf( name ),
@@ -168,6 +176,11 @@ export default function PersonForm( {
 	onClose,
 	onRemove,
 } ) {
+	// Three views of one person.  loaded: the form's state as it was
+	// opened, the baseline for "unsaved changes".  state: the form as it is
+	// now.  record: the person as the REST API last gave them (null when
+	// adding), for what the form does not edit, such as the agreement on
+	// record.
 	const [ loaded, setLoaded ] = useState( id ? null : { ...EMPTY, section } );
 	const [ state, setState ] = useState( loaded );
 	const [ record, setRecord ] = useState( null );
@@ -182,7 +195,7 @@ export default function PersonForm( {
 	// Someone new, saved unfinished when their first photo is uploaded.
 	const unfinished = useRef( null );
 
-	// An existing person is read fresh, with their photo's truth.
+	// An existing person is read from the server, with their photo's status.
 	useEffect( () => {
 		if ( ! id ) {
 			return;
@@ -281,15 +294,14 @@ export default function PersonForm( {
 	// moved to what needs ticking.
 	const refuse = ( code ) => {
 		const lines = {
-			labmates_listing_agreement_required: __(
+			// Spoken, so the <em> goes; the line on screen keeps it
+			// (createInterpolateElement, below).
+			[ REFUSAL.listing ]: __(
 				'Tick this once they have agreed — or switch on <em>Hidden</em> to save without showing them.',
 				'labmates'
 			).replace( /<\/?em>/g, '' ),
-			labmates_agreement_how_required: __(
-				'Say how they agreed.',
-				'labmates'
-			),
-			labmates_photo_agreement_required: __(
+			[ REFUSAL.how ]: __( 'Say how they agreed.', 'labmates' ),
+			[ REFUSAL.photo ]: __(
 				'Tick this once they have agreed to the photo — or switch on Hidden to save without showing them.',
 				'labmates'
 			),
@@ -298,13 +310,13 @@ export default function PersonForm( {
 		speak( lines[ code ], 'assertive' );
 		window.requestAnimationFrame( () => {
 			const box =
-				code === 'labmates_photo_agreement_required'
+				code === REFUSAL.photo
 					? photoAgreeRef.current
 					: agreeRef.current;
 			const input =
 				box &&
 				box.querySelector(
-					code === 'labmates_agreement_how_required'
+					code === REFUSAL.how
 						? 'input[type="radio"]'
 						: 'input[type="checkbox"]'
 				);
@@ -326,6 +338,7 @@ export default function PersonForm( {
 		try {
 			// The description first, so the redraw the save starts has it.
 			if ( photo && ! photo.library ) {
+				// '' while the description follows the name (see EMPTY).
 				const wanted = state.altFollows ? '' : state.alt;
 				// Gone with an unfinished person who was swept: the save
 				// below says so.
@@ -388,13 +401,13 @@ export default function PersonForm( {
 					throw error;
 				}
 				// The unfinished person was swept away, photo and all: make
-				// them afresh from what was typed, without the photo.
-				const afresh = { ...body, featured_media: 0 };
+				// them again from what was typed, without the photo.
+				const remade = { ...body, featured_media: 0 };
 				if ( body.labmates_agreement ) {
-					afresh.labmates_agreement = { ...body.labmates_agreement };
-					delete afresh.labmates_agreement.photo;
+					remade.labmates_agreement = { ...body.labmates_agreement };
+					delete remade.labmates_agreement.photo;
 				}
-				saved = await savePerson( null, afresh );
+				saved = await savePerson( null, remade );
 				note = __(
 					'The photo was not kept.  Choose it again.',
 					'labmates'
@@ -406,13 +419,7 @@ export default function PersonForm( {
 		} catch ( error ) {
 			setSaving( false );
 			const code = error && error.code;
-			if (
-				[
-					'labmates_listing_agreement_required',
-					'labmates_agreement_how_required',
-					'labmates_photo_agreement_required',
-				].includes( code )
-			) {
+			if ( Object.values( REFUSAL ).includes( code ) ) {
 				refuse( code );
 				return;
 			}
@@ -428,7 +435,9 @@ export default function PersonForm( {
 		? ( loaded && loaded.name ) || __( 'Loading…', 'labmates' )
 		: __( 'Add a person', 'labmates' );
 
-	const imported =
+	// Published with no agreement on record: carried over by an import, or
+	// waiting.  The form says that nobody has recorded one.
+	const publishedWithoutAgreement =
 		id &&
 		record &&
 		record.status === 'publish' &&
@@ -680,7 +689,7 @@ export default function PersonForm( {
 
 						{ ! state.hidden && (
 							<div className="labmates-form__agreement">
-								{ imported && (
+								{ publishedWithoutAgreement && (
 									<p className="labmates-form__note">
 										{ sprintf(
 											/* translators: %s: a person's name. */
@@ -697,8 +706,8 @@ export default function PersonForm( {
 									className={
 										'labmates-form__agree' +
 										( [
-											'labmates_listing_agreement_required',
-											'labmates_agreement_how_required',
+											REFUSAL.listing,
+											REFUSAL.how,
 										].includes( refusal )
 											? ' is-refused'
 											: '' )
@@ -714,8 +723,7 @@ export default function PersonForm( {
 											set( { listed } )
 										}
 										{ ...invalid(
-											refusal ===
-												'labmates_listing_agreement_required',
+											refusal === REFUSAL.listing,
 											'labmates-form-refusal-listed'
 										) }
 									/>
@@ -751,8 +759,7 @@ export default function PersonForm( {
 												set( { how, listed: true } )
 											}
 											{ ...invalid(
-												refusal ===
-													'labmates_agreement_how_required',
+												refusal === REFUSAL.how,
 												'labmates-form-refusal-how'
 											) }
 										/>
@@ -765,8 +772,7 @@ export default function PersonForm( {
 											) }
 										</em>
 									</p>
-									{ refusal ===
-										'labmates_listing_agreement_required' && (
+									{ refusal === REFUSAL.listing && (
 										<p
 											className="labmates-form__refusal"
 											id="labmates-form-refusal-listed"
@@ -780,8 +786,7 @@ export default function PersonForm( {
 											) }
 										</p>
 									) }
-									{ refusal ===
-										'labmates_agreement_how_required' && (
+									{ refusal === REFUSAL.how && (
 										<p
 											className="labmates-form__refusal"
 											id="labmates-form-refusal-how"
@@ -798,8 +803,7 @@ export default function PersonForm( {
 										ref={ photoAgreeRef }
 										className={
 											'labmates-form__agree' +
-											( refusal ===
-											'labmates_photo_agreement_required'
+											( refusal === REFUSAL.photo
 												? ' is-refused'
 												: '' )
 										}
@@ -814,15 +818,13 @@ export default function PersonForm( {
 												set( { photoOk } )
 											}
 											{ ...invalid(
-												refusal ===
-													'labmates_photo_agreement_required',
+												refusal === REFUSAL.photo,
 												'labmates-form-refusal-photo'
 											) }
 										/>
 										{ photoUnrecorded &&
 											! state.photoOk &&
-											refusal !==
-												'labmates_photo_agreement_required' && (
+											refusal !== REFUSAL.photo && (
 												<p className="labmates-form__note">
 													{ __(
 														'Not shown yet.  Tick the box below once they have agreed to this photo.',
@@ -830,8 +832,7 @@ export default function PersonForm( {
 													) }
 												</p>
 											) }
-										{ refusal ===
-											'labmates_photo_agreement_required' && (
+										{ refusal === REFUSAL.photo && (
 											<p
 												className="labmates-form__refusal"
 												id="labmates-form-refusal-photo"
