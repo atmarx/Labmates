@@ -243,7 +243,7 @@ class Test_Held extends Labmates_TestCase {
 				++$computed;
 			}
 		);
-		remove_filter( 'posts_results', 'labmates_drop_closed_people' ); // A test is not a REST request to WordPress; a real list read is.
+		remove_filter( 'posts_results', 'labmates_drop_people_without_page' ); // A test is not a REST request to WordPress; a real list read is.
 		$list = $this->rest( 'GET', '/wp/v2/labmates_person', array( 'context' => 'edit' ) )->get_data();
 		$this->assertNotEmpty( $list );
 		$this->assertArrayNotHasKey( 'labmates_held', $list[0] );

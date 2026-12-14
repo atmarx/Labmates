@@ -1,8 +1,22 @@
 <?php
 /**
- * A person's photo (SPEC §6.18, §6.22, §9): a picture uploaded for them has
- * its location cut as it arrives, and goes when they go, unless something
- * else is found using it.  Anything else is left as it is.
+ * A person's photo (SPEC §6.18, §6.21, §6.22, §9).  A picture uploaded for
+ * a person is "owned" by them: the server writes their ID on it.  An owned
+ * picture has its EXIF, XMP and IPTC blocks cut from every file as it
+ * arrives, and is deleted when they are deleted for good, unless something
+ * else is found using it.  Any other picture, one chosen from the library
+ * included, is left byte for byte as it is.
+ *
+ * Hooks: added_post_meta and updated_post_meta (a picture's files change,
+ * or a picture becomes a person's photo), before_delete_post and
+ * after_delete_post (deleting a person), rest_after_insert_attachment (an
+ * upload for a person) and wp_generate_attachment_metadata (an upload is
+ * finished).
+ *
+ * Meta it owns, on attachments, written by the server alone:
+ * _labmates_photo_owner (the owner's ID), _labmates_photo_check (what the
+ * strip could not vouch for) and _labmates_orientation (see
+ * image-metadata.php).
  *
  * @package Labmates
  */
@@ -10,24 +24,34 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Whether an attachment is someone's photo.
+ * The value _labmates_photo_check holds for a picture that was checked but
+ * still carries something the strip does not cut
+ * (labmates_jpeg_has_extra_data()).  Stored, and sent to the form as a
+ * reason, as "attached"; nothing to do with WordPress's attachments.
+ */
+const LABMATES_PHOTO_HAS_EXTRA = 'attached';
+
+/**
+ * Whether an attachment is set as some person's photo (their featured
+ * image), whoever owns it.
  *
  * @param int $attachment Attachment ID.
  * @return bool
  */
-function labmates_is_photo( $attachment ) {
-	return 'attachment' === get_post_type( $attachment ) && (bool) labmates_photo_users( $attachment, 'labmates_person' );
+function labmates_is_set_as_photo( $attachment ) {
+	return 'attachment' === get_post_type( $attachment ) && (bool) labmates_posts_featuring( $attachment, 'labmates_person' );
 }
 
 /**
  * Posts of a type, in any status, the bin included, that use an attachment
- * as their featured image.
+ * as their featured image.  Only that: labmates_photo_other_uses() looks
+ * everywhere.
  *
  * @param int             $attachment Attachment ID.
  * @param string|string[] $post_type Post types.
  * @return int[]
  */
-function labmates_photo_users( $attachment, $post_type ) {
+function labmates_posts_featuring( $attachment, $post_type ) {
 	return get_posts(
 		array(
 			'post_type'      => $post_type,
@@ -41,29 +65,30 @@ function labmates_photo_users( $attachment, $post_type ) {
 }
 
 /**
- * Whether a picture was uploaded for this person (SPEC §6.18, §6.21): our own
- * mark on it names the person.  Only then is it ours to change or delete.
- * The mark is written by the server alone, in two places: a REST upload made
- * for the person by someone who may edit them (labmates_photo_uploaded_for()),
- * and the import.  A new person is saved, unfinished, before their picture
- * is uploaded, so there is nothing to match up afterwards.  The picture's parent is not the proof: anyone
- * who may edit a picture may change it.
+ * Whether a picture is owned by this person (SPEC §6.18, §6.21): it was
+ * uploaded for them, and its _labmates_photo_owner meta names them.  Only
+ * then is it ours to change or delete.  The owner is written by the server
+ * alone, in two places: a REST upload made for the person by someone who
+ * may edit them (labmates_photo_uploaded_for()), and the import.  A new
+ * person is saved, unfinished, before their picture is uploaded, so there
+ * is nothing to match up afterwards.  The picture's parent is not the
+ * proof: anyone who may edit a picture may change it.
  *
  * @param int $attachment Attachment ID.
  * @param int $person     The person.
  * @return bool
  */
-function labmates_photo_is_own( $attachment, $person ) {
+function labmates_photo_is_owned_by( $attachment, $person ) {
 	return 'attachment' === get_post_type( $attachment ) && (int) $person > 0 && (int) get_post_meta( (int) $attachment, '_labmates_photo_owner', true ) === (int) $person;
 }
 
 /**
- * Marks a picture as uploaded for a person when it is created over REST with
- * `post` set to that person, by someone who may edit them.  Only on create
+ * Records a picture's owner when it is created over REST with `post` set to
+ * a person, by someone who may edit them.  Only on create
  * (core passes $creating), only on the media route itself, and only once core
  * has made the person its parent; core's own permission check has already
  * refused an upload to a post the uploader may not edit, and is asked again
- * here.  An update never marks anything.
+ * here.  An update never sets an owner.
  *
  * @param WP_Post         $attachment The attachment.
  * @param WP_REST_Request $request    The request.
@@ -74,7 +99,7 @@ function labmates_photo_uploaded_for( $attachment, $request, $creating ) {
 	if ( $creating && '/wp/v2/media' === $request->get_route() && $person && 'labmates_person' === get_post_type( $person )
 		&& (int) $attachment->post_parent === $person && wp_attachment_is_image( $attachment->ID ) && current_user_can( 'edit_post', $person ) ) {
 		update_post_meta( $attachment->ID, '_labmates_photo_owner', $person );
-		labmates_photo_unnoted( $attachment, $request );
+		labmates_clear_embedded_fields( $attachment, $request );
 	}
 }
 
@@ -94,11 +119,11 @@ function labmates_photo_uploaded_for( $attachment, $request, $creating ) {
  * @param int $person     The person.
  * @return array[] Each use: id (0 for a site setting), title and type.
  */
-function labmates_photo_uses( $attachment, $person ) {
+function labmates_photo_other_uses( $attachment, $person ) {
 	global $wpdb;
 	$attachment = (int) $attachment;
 	// Every type: 'any' would leave out those kept out of search, people among them.
-	$ids = array_diff( labmates_photo_users( $attachment, array_values( get_post_types() ) ), array( $person ) );
+	$ids = array_diff( labmates_posts_featuring( $attachment, array_values( get_post_types() ) ), array( $person ) );
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- finding an image in content by its number has no API; rare, and must not be cached.
 	$shown = $wpdb->get_col(
 		$wpdb->prepare(
@@ -187,11 +212,11 @@ function labmates_photo_removal( $person ) {
 			)
 		);
 	}
-	if ( ! labmates_photo_is_own( $photo, $person ) ) {
+	if ( ! labmates_photo_is_owned_by( $photo, $person ) ) {
 		$answer['reason'] = 'not_own';
 		return $answer;
 	}
-	$uses              = labmates_photo_uses( $photo, $person );
+	$uses              = labmates_photo_other_uses( $photo, $person );
 	$answer            = array_merge( $answer, labmates_photo_places( $uses ) );
 	$answer['reason']  = $uses ? 'in_use' : '';
 	$answer['deleted'] = ! $uses;
@@ -202,7 +227,7 @@ function labmates_photo_removal( $person ) {
  * Where a picture is used, split as the dialog words it: named where the
  * current user may read the place, counted where not.
  *
- * @param array[] $uses From labmates_photo_uses().
+ * @param array[] $uses From labmates_photo_other_uses().
  * @return array{used_by:array[],others:int}
  */
 function labmates_photo_places( $uses ) {
@@ -214,12 +239,12 @@ function labmates_photo_places( $uses ) {
 }
 
 /**
- * Every picture marked as a person's (SPEC §6.21), showing or not.
+ * Every picture this person owns (SPEC §6.21), set as their photo or not.
  *
  * @param int $person The person.
  * @return int[]
  */
-function labmates_photo_marked( $person ) {
+function labmates_owned_photos( $person ) {
 	return get_posts(
 		array(
 			'post_type'      => 'attachment',
@@ -247,8 +272,8 @@ function labmates_photo_spares( $person ) {
 		'deleted' => array(),
 		'kept'    => array(),
 	);
-	foreach ( array_diff( labmates_photo_marked( $person ), array( (int) get_post_thumbnail_id( $person ) ) ) as $photo ) {
-		$uses = labmates_photo_uses( $photo, $person );
+	foreach ( array_diff( labmates_owned_photos( $person ), array( (int) get_post_thumbnail_id( $person ) ) ) as $photo ) {
+		$uses = labmates_photo_other_uses( $photo, $person );
 		if ( $uses ) {
 			$answer['kept'][] = array( 'photo' => $photo ) + labmates_photo_places( $uses );
 		} else {
@@ -259,48 +284,67 @@ function labmates_photo_spares( $person ) {
 }
 
 /**
- * Before a person is deleted for good (not trashed): notes their photo, if
- * it was uploaded for them, nothing else is found using it, and nobody said
- * to keep it; and every other picture uploaded for them that nothing else
- * is found using.  Decided before, because deleting a post moves its
- * attachments up to its own parent.
+ * The photos queued for deletion once the person being deleted is gone.
+ * Filled by labmates_photo_before_delete() and emptied by
+ * labmates_take_photos_to_delete().  Memory only.
+ *
+ * @return int[] The queue, by reference.
+ */
+function &labmates_photo_delete_queue() {
+	static $queue = array();
+	return $queue;
+}
+
+/**
+ * Before a person is deleted for good (not trashed): queues their photo, if
+ * they own it, nothing else is found using it, and nobody said to keep it;
+ * and every other picture they own that nothing else is found using.
+ * Decided before, because deleting a post moves its attachments up to its
+ * own parent.
  *
  * @param int     $id   Post ID.
  * @param WP_Post $post The post.
- * @return int[] The photos to delete when the deletion is done.
+ * @return int[] The photos queued so far.
  */
-function labmates_photo_before_delete( $id, $post = null ) {
-	static $doomed = array();
-	if ( null === $post ) {
-		$photos = $doomed;
-		$doomed = array();
-		return $photos;
-	}
+function labmates_photo_before_delete( $id, $post ) {
+	$queue = &labmates_photo_delete_queue();
 	if ( 'labmates_person' !== $post->post_type ) {
-		return $doomed;
+		return $queue;
 	}
 	$fate = labmates_photo_removal( $post );
 	/**
-	 * Filters whether a person's photo is deleted with them.  Stage 2's form
-	 * turns this off for a deletion where the editor ticked "keep the photo".
-	 * Only asked of a photo that was uploaded for them and is not in use.
+	 * Filters whether a person's photo is deleted with them.  The people
+	 * controller turns this off for a deletion where the editor ticked
+	 * "keep the photo".  Only asked of a photo they own that is not in use.
 	 *
 	 * @param bool    $delete     Whether to delete it.  Default true.
 	 * @param int     $attachment The photo's attachment ID.
 	 * @param WP_Post $person     The person being deleted.
 	 */
 	if ( $fate['deleted'] && apply_filters( 'labmates_delete_photo_with_person', true, $fate['photo'], $post ) ) {
-		$doomed[] = $fate['photo'];
+		$queue[] = $fate['photo'];
 	}
-	$doomed = array_merge( $doomed, labmates_photo_spares( $post->ID )['deleted'] );
-	return $doomed;
+	$queue = array_merge( $queue, labmates_photo_spares( $post->ID )['deleted'] );
+	return $queue;
+}
+
+/**
+ * The photos queued for deletion, which empties the queue.
+ *
+ * @return int[]
+ */
+function labmates_take_photos_to_delete() {
+	$queue  = &labmates_photo_delete_queue();
+	$photos = $queue;
+	$queue  = array();
+	return $photos;
 }
 
 /**
  * After the deletion: the photo goes, with every size and the original
  * upload (wp_delete_attachment() removes each file the attachment has).  A
- * picture that stays (in use, or kept by choice) loses the mark naming the
- * person, so nobody later takes it for someone's own.
+ * picture that stays (in use, or kept by choice) loses its owner, so nobody
+ * later takes it for someone's own.
  *
  * @param int     $id   Post ID.
  * @param WP_Post $post The post deleted.
@@ -309,7 +353,7 @@ function labmates_photo_after_delete( $id, $post ) {
 	if ( 'labmates_person' !== $post->post_type ) {
 		return; // Its revisions are deleted first, and say so too.
 	}
-	foreach ( labmates_photo_before_delete( 0 ) as $photo ) {
+	foreach ( labmates_take_photos_to_delete() as $photo ) {
 		wp_delete_attachment( $photo, true );
 	}
 	delete_metadata( 'post', 0, '_labmates_photo_owner', (int) $id, true );
@@ -337,8 +381,8 @@ function labmates_photo_files( $attachment ) {
 
 /**
  * Takes out where a photo was taken, from every file it has (SPEC §9).
- * Called only for a picture uploaded for the person; one chosen from the
- * library is not rewritten at all.
+ * Called only for a picture a person owns; one chosen from the library is
+ * not rewritten at all.
  *
  * A phone writes its location into the original upload, as EXIF and often
  * as XMP too.  WordPress leaves the original as it came.  The sizes it makes
@@ -367,7 +411,7 @@ function labmates_photo_files( $attachment ) {
  * finished (labmates_photo_arrived(), or when it is chosen).
  *
  * The original's orientation is noted before its EXIF goes
- * (labmates_note_orientation()): core turns each size it makes from the
+ * (labmates_save_orientation()): core turns each size it makes from the
  * original by the original's own tag.
  *
  * @param int  $attachment Attachment ID.
@@ -384,14 +428,14 @@ function labmates_strip_location( $attachment, $drop = true ) {
 	require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-base.php';
 	require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-direct.php';
 	$disk = new WP_Filesystem_Direct( null );
-	labmates_note_orientation( $attachment );
-	$left     = ! $drop || labmates_drop_unconverted( $attachment ) ? array() : array( (string) wp_get_original_image_path( $attachment ) );
-	$reason   = $left ? 'io' : '';
-	$attached = false;
+	labmates_save_orientation( $attachment );
+	$left   = ! $drop || labmates_drop_unconverted( $attachment ) ? array() : array( (string) wp_get_original_image_path( $attachment ) );
+	$reason = $left ? 'io' : '';
+	$extra  = false;
 	foreach ( labmates_photo_files( $attachment ) as $file ) {
-		$bytes    = $disk->get_contents( $file );
-		$clean    = false === $bytes ? null : labmates_jpeg_without_metadata( $bytes );
-		$attached = $attached || ( null !== $clean && labmates_jpeg_attached( $clean ) );
+		$bytes = $disk->get_contents( $file );
+		$clean = false === $bytes ? null : labmates_jpeg_without_metadata( $bytes );
+		$extra = $extra || ( null !== $clean && labmates_jpeg_has_extra_data( $clean ) );
 		if ( null === $clean ) {
 			$left[] = $file;
 			$reason = $reason ? $reason : ( false === $bytes ? 'io' : 'not_jpeg' );
@@ -400,7 +444,7 @@ function labmates_strip_location( $attachment, $drop = true ) {
 			$reason = 'io';
 		}
 	}
-	update_post_meta( $attachment, '_labmates_photo_check', $reason ? $reason : ( $attached ? 'attached' : 'checked' ) );
+	update_post_meta( $attachment, '_labmates_photo_check', $reason ? $reason : ( $extra ? LABMATES_PHOTO_HAS_EXTRA : 'checked' ) );
 	$busy = false;
 	return array_values( array_unique( $left ) );
 }
@@ -455,12 +499,13 @@ function labmates_drop_unconverted( $attachment ) {
 
 /**
  * Whether a person's photo was checked for where it was taken, and if not,
- * why (SPEC §9): no_photo; not_own (chosen from the library, so not
- * touched); not_jpeg; io (could not be read or written); unknown (never
- * checked, as for a photo chosen while the plugin was not running).  The
- * third answer: checked, with reason attached, when the file still carries
- * something the strip does not cut and nobody looked at
- * (labmates_jpeg_attached()).
+ * why (SPEC §9).  Not checked, with reason: no_photo; not_own (chosen from
+ * the library, so not touched); not_jpeg; io (could not be read or
+ * written); unknown (never checked, as for a photo chosen while the plugin
+ * was not running).  Checked, with reason '': nothing more to say.
+ * Checked, with reason "attached" (LABMATES_PHOTO_HAS_EXTRA): the file
+ * still carries something the strip does not cut, which nobody looked at
+ * (labmates_jpeg_has_extra_data()).
  *
  * @param int|WP_Post $person The person.
  * @return array{checked:bool,reason:string}
@@ -470,21 +515,21 @@ function labmates_photo_check( $person ) {
 	$photo  = (int) get_post_thumbnail_id( $person );
 	if ( ! $photo || 'attachment' !== get_post_type( $photo ) ) {
 		$reason = 'no_photo';
-	} elseif ( ! labmates_photo_is_own( $photo, $person ) ) {
+	} elseif ( ! labmates_photo_is_owned_by( $photo, $person ) ) {
 		$reason = 'not_own';
 	} else {
 		$reason = (string) get_post_meta( $photo, '_labmates_photo_check', true );
 		$reason = 'checked' === $reason ? '' : ( $reason ? $reason : 'unknown' );
 	}
 	return array(
-		'checked' => in_array( $reason, array( '', 'attached' ), true ),
+		'checked' => in_array( $reason, array( '', LABMATES_PHOTO_HAS_EXTRA ), true ),
 		'reason'  => $reason,
 	);
 }
 
 /**
  * What the server alone writes on a picture: what its check could not vouch
- * for, and whose it is (SPEC §6.21).  Never shown over REST, refused through
+ * for, whose it is (SPEC §6.21), and which way up its original was.  Never shown over REST, refused through
  * REST's meta, the custom-fields box and every other route that asks.
  */
 function labmates_register_photo_meta() {
@@ -550,7 +595,7 @@ function labmates_jpeg_without_metadata( $jpeg ) {
  * @param string $jpeg A JPEG's bytes.
  * @return bool
  */
-function labmates_jpeg_attached( $jpeg ) {
+function labmates_jpeg_has_extra_data( $jpeg ) {
 	$at   = 2;
 	$size = strlen( $jpeg );
 	while ( $at + 4 <= $size && "\xFF" === $jpeg[ $at ] ) {
@@ -570,9 +615,9 @@ function labmates_jpeg_attached( $jpeg ) {
 }
 
 /**
- * When an image uploaded for a person becomes their photo, it is checked
- * again (it was cleaned when it arrived; a picture marked by the import is
- * cleaned here).  One that was not uploaded for them is left byte for byte.
+ * When a picture a person owns becomes their photo, it is checked again (it
+ * was cleaned when it arrived; a picture the import gave an owner is
+ * cleaned here).  One they do not own is left byte for byte.
  *
  * @param int    $meta_id Unused.
  * @param int    $post_id The post whose meta changed.
@@ -580,13 +625,13 @@ function labmates_jpeg_attached( $jpeg ) {
  * @param mixed  $value   Meta value.
  */
 function labmates_photo_chosen( $meta_id, $post_id, $key, $value ) {
-	if ( '_thumbnail_id' === $key && 'labmates_person' === get_post_type( $post_id ) && wp_attachment_is_image( (int) $value ) && labmates_photo_is_own( (int) $value, (int) $post_id ) ) {
+	if ( '_thumbnail_id' === $key && 'labmates_person' === get_post_type( $post_id ) && wp_attachment_is_image( (int) $value ) && labmates_photo_is_owned_by( (int) $value, (int) $post_id ) ) {
 		labmates_strip_location( (int) $value );
 	}
 }
 
 /**
- * A picture uploaded for a person is cleaned as it arrives, chosen or not
+ * A picture a person owns is cleaned as it arrives, chosen or not
  * (SPEC §6.22): once WordPress has finished with it, at the end of
  * wp_generate_attachment_metadata(), which the media route calls after the
  * upload's own hooks.  By then every size is made, a picture taken sideways
@@ -608,12 +653,12 @@ function labmates_photo_arrived( $metadata, $attachment ) {
 	}
 	wp_update_attachment_metadata( $attachment, $metadata );
 	labmates_strip_location( $attachment );
-	return labmates_photo_scrubbed( wp_get_attachment_metadata( $attachment, true ), $attachment );
+	return labmates_scrub_image_meta( wp_get_attachment_metadata( $attachment, true ), $attachment );
 }
 
 /**
- * Every write of a picture's metadata, for a picture uploaded for a person
- * (the current photo or not), cleans every file it has (SPEC §6.22): the
+ * Every write of a picture's metadata, for a picture a person owns (their
+ * current photo or not), cleans every file it has (SPEC §6.22): the
  * first write as it arrives (core has read the notes and turned the full
  * picture upright by then), each size as it is made, core's own retry of
  * an upload that ran out of time, and an edit in WordPress's image editor.
@@ -631,7 +676,7 @@ function labmates_photo_files_changed( $meta_id, $attachment, $key ) {
 }
 
 /**
- * The person a picture was uploaded for, if they still exist.
+ * The person who owns a picture, if they still exist.
  *
  * @param int $attachment Attachment ID.
  * @return int The person, or 0.

@@ -47,7 +47,7 @@ class Test_Labmates_Loose extends Labmates_TestCase {
 	public function test_finding_1_an_upload_for_someone_never_chosen_is_cleaned_and_goes_with_them() {
 		$ada   = $this->person( 'Ada Cancelled', 'staff' );
 		$photo = $this->upload( $ada, $this->gps_jpeg( 600, 750 ) )->get_data()['id'];
-		$this->assertTrue( labmates_photo_is_own( $photo, $ada ) );
+		$this->assertTrue( labmates_photo_is_owned_by( $photo, $ada ) );
 		foreach ( $this->files_of( $photo ) as $file ) {
 			$this->assertFalse( $this->has_location( $file ), basename( $file ) . ' is cleaned on arrival' );
 		}
@@ -69,7 +69,7 @@ class Test_Labmates_Loose extends Labmates_TestCase {
 		$id = $this->start();
 		$this->assertSame( 'auto-draft', get_post_status( $id ), 'saved unfinished' );
 		$photo = $this->upload( $id, $this->gps_jpeg( 600, 750 ) )->get_data()['id'];
-		$this->assertTrue( labmates_photo_is_own( $photo, $id ) );
+		$this->assertTrue( labmates_photo_is_owned_by( $photo, $id ) );
 		$this->assertFalse( $this->has_location( wp_get_original_image_path( $photo ) ) );
 		$this->assertSame( 404, $this->as_visitor( "/wp/v2/media/$photo" )->get_status(), 'never open to a visitor' );
 

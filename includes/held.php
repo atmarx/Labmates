@@ -129,9 +129,9 @@ function labmates_held( $person ) {
 	$add( __( 'Their own page', 'labmates' ), labmates_has_page( $person ) ? get_permalink( $person ) : '' );
 
 	$showing  = (int) get_post_thumbnail_id( $id );
-	$marked   = labmates_photo_marked( $id );
-	$pictures = array_map( static fn( $photo ) => wp_get_attachment_url( $photo ) . ( $photo === $showing ? __( ' (their photo)', 'labmates' ) : __( ' (theirs, not showing)', 'labmates' ) ), $marked );
-	if ( $showing && ! in_array( $showing, $marked, true ) ) {
+	$owned    = labmates_owned_photos( $id );
+	$pictures = array_map( static fn( $photo ) => wp_get_attachment_url( $photo ) . ( $photo === $showing ? __( ' (their photo)', 'labmates' ) : __( ' (theirs, not showing)', 'labmates' ) ), $owned );
+	if ( $showing && ! in_array( $showing, $owned, true ) ) {
 		$pictures[] = wp_get_attachment_url( $showing ) . __( ' (set as their photo; it was already in the media library and is not theirs)', 'labmates' );
 	}
 	foreach ( $pictures ? $pictures : array( '' ) as $picture ) {

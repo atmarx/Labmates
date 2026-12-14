@@ -506,7 +506,7 @@ function labmates_watch_for_changes() {
 	$if_person_meta = static function ( $meta_id, $post_id, $key ) use ( $if_person ) {
 		if ( str_starts_with( $key, 'labmates_' ) || '_thumbnail_id' === $key ) {
 			$if_person( $post_id );
-		} elseif ( '_wp_attachment_image_alt' === $key && labmates_is_photo( $post_id ) ) {
+		} elseif ( '_wp_attachment_image_alt' === $key && labmates_is_set_as_photo( $post_id ) ) {
 			labmates_queue_redraw(); // A photo's description is in the copy.
 		}
 	};
@@ -515,7 +515,7 @@ function labmates_watch_for_changes() {
 	}
 	add_action(
 		'delete_attachment',
-		static fn( $id ) => labmates_is_photo( $id ) && labmates_queue_redraw()
+		static fn( $id ) => labmates_is_set_as_photo( $id ) && labmates_queue_redraw()
 	);
 	add_action(
 		'set_object_terms',

@@ -114,11 +114,11 @@ class Test_Labmates_Photo extends Labmates_TestCase {
 		$page   = $this->page();
 		$stored = $this->stored( $page );
 		$this->assertStringContainsString( wp_basename( wp_get_attachment_url( $photo ), '.png' ), $stored, 'the copy shows it' );
-		$this->assertSame( array(), labmates_photo_uses( $photo, $ada ) );
+		$this->assertSame( array(), labmates_photo_other_uses( $photo, $ada ) );
 
 		$near = preg_replace( '~\.png$~', '-2.png', wp_get_attachment_url( $photo ) );
 		self::factory()->post->create( array( 'post_content' => '<p><a href="' . $near . '">Another file</a></p>' ) );
-		$this->assertSame( array(), labmates_photo_uses( $photo, $ada ), 'a different file' );
+		$this->assertSame( array(), labmates_photo_other_uses( $photo, $ada ), 'a different file' );
 
 		wp_delete_post( $ada, true );
 		$this->assertNull( get_post( $photo ) );
@@ -499,7 +499,7 @@ class Test_Labmates_Photo extends Labmates_TestCase {
 		$photo = $this->own_photo( $ada );
 		set_post_thumbnail( $ada, $photo );
 		$page = $this->page( '<!-- wp:shortcode -->[gallery include="' . $photo . '"]<!-- /wp:shortcode -->' );
-		$this->assertSame( array( $page ), array_column( labmates_photo_uses( $photo, $ada ), 'id' ) );
+		$this->assertSame( array( $page ), array_column( labmates_photo_other_uses( $photo, $ada ), 'id' ) );
 	}
 
 	/**

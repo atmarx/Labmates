@@ -372,7 +372,7 @@ function labmates_get_photo_truth( $data ) {
 	$fate  = labmates_photo_removal( $id );
 	unset( $fate['photo'] );
 	return array_merge(
-		array( 'own' => labmates_photo_is_own( $photo, $id ) ),
+		array( 'own' => labmates_photo_is_owned_by( $photo, $id ) ),
 		labmates_photo_check( $id ),
 		array( 'on_delete' => $fate )
 	);

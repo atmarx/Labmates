@@ -341,13 +341,13 @@ class Test_Import extends Labmates_TestCase {
 
 		$fay = $this->made( 'Fay Example' );
 		$this->assertSame( $photo, (int) get_post_thumbnail_id( $fay ) );
-		$this->assertTrue( labmates_photo_is_own( $photo, $fay->ID ), 'marked theirs' );
+		$this->assertTrue( labmates_photo_is_owned_by( $photo, $fay->ID ), 'marked theirs' );
 		$this->assertSame( $photo, labmates_photo_agreed( $fay ), 'the record names it' );
 		$this->assertSame( 'carried', get_post_meta( $fay->ID, 'labmates_photo_ok_how', true ) );
 		foreach ( $this->files_of( $photo ) as $file ) {
 			$this->assertFalse( $this->has_location( $file ), $file );
 		}
-		$this->assertSame( '', wp_get_attachment_metadata( $photo )['image_meta']['caption'], 'as notes.php does' );
+		$this->assertSame( '', wp_get_attachment_metadata( $photo )['image_meta']['caption'], 'as image-metadata.php does' );
 		$this->assertSame( 'Fay Example', $list['taken'][0]['person'] );
 		$this->assertTrue( $list['taken'][0]['checked'] );
 	}
@@ -382,7 +382,7 @@ class Test_Import extends Labmates_TestCase {
 		$gus = $this->made( 'Gus Example' );
 		$this->assertSame( $photo, (int) get_post_thumbnail_id( $gus ) );
 		$this->assertSame( $photo, labmates_photo_agreed( $gus ) );
-		$this->assertFalse( labmates_photo_is_own( $photo, $gus->ID ) );
+		$this->assertFalse( labmates_photo_is_owned_by( $photo, $gus->ID ) );
 		$this->assertSame( $before, $this->picture( $photo ), 'byte for byte, field for field' );
 		$this->assertSame( 'Gus Example', $list['left'][0]['person'] );
 		$words = wp_json_encode( $list['words'] );
@@ -761,7 +761,7 @@ class Test_Import extends Labmates_TestCase {
 			)
 		);
 		$this->assertTrue( $this->has_location( get_attached_file( $header ) ), 'the fixture has one' );
-		$this->assertSame( array(), labmates_photo_uses( $header, 0 ), 'a theme setting is not seen' );
+		$this->assertSame( array(), labmates_photo_other_uses( $header, 0 ), 'a theme setting is not seen' );
 		$before = $this->picture( $header );
 		$author = $this->user( 'author' );
 		$team   = $this->team( 'Friends', array( $this->entry( 'Ivy', 'Invented', array( '_tmm_photo' => wp_get_attachment_url( $header ) ) ) ), 'publish', $author );
@@ -954,7 +954,7 @@ class Test_Import extends Labmates_TestCase {
 		$this->assertSame( array(), $list['taken'] );
 		$this->assertSame( array( 'Pic Borrowed' ), wp_list_pluck( $list['left'], 'person' ) );
 		$this->assertSame( $before, $this->picture( $photo ), 'byte for byte, field for field' );
-		$this->assertFalse( labmates_photo_is_own( $photo, $this->made( 'Pic Borrowed' )->ID ) );
+		$this->assertFalse( labmates_photo_is_owned_by( $photo, $this->made( 'Pic Borrowed' )->ID ) );
 	}
 
 	public function test_a_picture_is_taken_only_if_attached_to_that_team() {
@@ -974,7 +974,7 @@ class Test_Import extends Labmates_TestCase {
 		$list = labmates_import();
 
 		$this->assertSame( array( 'Pic Attached' ), wp_list_pluck( $list['taken'], 'person' ) );
-		$this->assertTrue( labmates_photo_is_own( $attached, $this->made( 'Pic Attached' )->ID ) );
+		$this->assertTrue( labmates_photo_is_owned_by( $attached, $this->made( 'Pic Attached' )->ID ) );
 		$this->assertSame( $attached, labmates_photo_agreed( $this->made( 'Pic Attached' ) ), 'recorded' );
 		foreach ( $this->files_of( $attached ) as $file ) {
 			$this->assertFalse( $this->has_location( $file ), $file );

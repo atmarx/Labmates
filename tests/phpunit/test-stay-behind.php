@@ -89,7 +89,7 @@ class Test_Stay_Behind extends Labmates_TestCase {
 		wp_trash_post( $binned );
 
 		$unfinished = $this->person( 'Unfinished', 'staff', array(), array( 'post_status' => 'auto-draft' ) );
-		labmates_mark_unfinished( $unfinished );
+		labmates_timestamp_unfinished( $unfinished );
 		$started = $this->own_photo( $unfinished );
 
 		$before = wp_json_encode( array( get_posts( array( 'post_type' => 'any', 'post_status' => 'any', 'posts_per_page' => -1 ) ), get_option( 'cron' ) ) ); // phpcs:ignore

@@ -1,15 +1,22 @@
 <?php
 /**
- * What WordPress copied out of a picture's own notes before they were cut
- * (SPEC §9, §6.22), for a picture uploaded for a person.  Core reads the
- * file's notes into its own record of the picture, and the media route uses
- * the file's title, caption and alt text as the picture's own when none is
- * sent.  The credit and copyright stay in WordPress's record; the rest of
- * what was typed into the file does not.  A picture already in the library
- * is not touched.
+ * A picture's embedded metadata (EXIF and IPTC text, here called its
+ * "notes"), for a picture a person owns (SPEC §9, §6.22).  photo.php cuts
+ * those blocks out of the files; this file handles what WordPress had
+ * already copied out of them.  Core reads the notes into its own record
+ * of the picture, and the media route uses the file's title, caption and
+ * alt text as the picture's own when none is sent.  The credit and
+ * copyright stay in WordPress's record; the rest of what was typed into the
+ * file does not.  A picture already in the library is not touched.
  *
- * And which way up the original is: its EXIF goes with the cut, and core
- * turns each size it makes from the original by that tag.
+ * It also keeps which way up the original is: its EXIF goes with the cut,
+ * and core turns each size it makes from the original by that tag.
+ *
+ * Hooks: wp_image_maybe_exif_rotate and wp_update_attachment_metadata.
+ *
+ * Meta it owns: _labmates_orientation on an attachment, the original's
+ * EXIF orientation, saved only when it is not already upright.  Registered
+ * with photo.php's other keys.
  *
  * @package Labmates
  */
@@ -17,14 +24,14 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Notes the original's EXIF orientation before the cut takes it, once, and
+ * Saves the original's EXIF orientation before the cut takes it, once, and
  * only for a picture that is not already the right way up: the list the
  * filter below searches is then the few pictures taken sideways, not every
  * person's photo.
  *
  * @param int $attachment Attachment ID.
  */
-function labmates_note_orientation( $attachment ) {
+function labmates_save_orientation( $attachment ) {
 	$original = (string) wp_get_original_image_path( $attachment );
 	if ( metadata_exists( 'post', $attachment, '_labmates_orientation' ) || ! is_file( $original ) || ! preg_match( '~\.jpe?g$~i', $original ) ) {
 		return;
@@ -38,8 +45,8 @@ function labmates_note_orientation( $attachment ) {
 
 /**
  * Core's image editor asks the file which way up it is before it makes a
- * size from the original.  For an original we have cut, the answer we
- * noted stands in for the tag that is gone.
+ * size from the original.  For an original we have cut, the orientation
+ * we saved stands in for the tag that is gone.
  *
  * @param int|null $orientation What the file says.
  * @param string   $file        The file.
@@ -49,7 +56,7 @@ function labmates_original_orientation( $orientation, $file ) {
 	if ( $orientation ) {
 		return $orientation;
 	}
-	$noted = get_posts(
+	$saved = get_posts(
 		array(
 			'post_type'      => 'attachment',
 			'post_status'    => 'any',
@@ -58,7 +65,7 @@ function labmates_original_orientation( $orientation, $file ) {
 			'meta_key'       => '_labmates_orientation', // phpcs:ignore WordPress.DB.SlowDBQuery -- only while sizes are made.
 		)
 	);
-	foreach ( $noted as $attachment ) {
+	foreach ( $saved as $attachment ) {
 		if ( realpath( (string) wp_get_original_image_path( $attachment ) ) === realpath( $file ) ) {
 			return (int) get_post_meta( $attachment, '_labmates_orientation', true );
 		}
@@ -76,7 +83,7 @@ function labmates_original_orientation( $orientation, $file ) {
  * @param int   $attachment Attachment ID.
  * @return array
  */
-function labmates_photo_scrubbed( $metadata, $attachment ) {
+function labmates_scrub_image_meta( $metadata, $attachment ) {
 	if ( is_array( $metadata ) && isset( $metadata['image_meta'] ) && is_array( $metadata['image_meta'] ) && labmates_photo_owner( $attachment ) ) {
 		$metadata['image_meta'] = array_merge(
 			$metadata['image_meta'],
@@ -95,13 +102,13 @@ function labmates_photo_scrubbed( $metadata, $attachment ) {
  * On the upload's own fields, as the media route wrote them: a title,
  * caption or alt text that came from inside the file goes.  The title falls
  * back to what core uses for a file with no notes, its name.  Called once
- * the picture is marked, before its notes are cut.  The response is made
- * from the same object, so it says the same.
+ * the picture has its owner, before its notes are cut.  The response is
+ * made from the same object, so it says the same.
  *
  * @param WP_Post         $attachment The attachment.
  * @param WP_REST_Request $request    The upload.
  */
-function labmates_photo_unnoted( $attachment, $request ) {
+function labmates_clear_embedded_fields( $attachment, $request ) {
 	$notes = wp_read_image_metadata( (string) get_attached_file( $attachment->ID ) );
 	if ( ! $notes ) {
 		return;
@@ -127,9 +134,9 @@ function labmates_photo_unnoted( $attachment, $request ) {
 }
 
 /**
- * Hooks the notes.
+ * Hooks the orientation and the scrubbed record.
  */
-function labmates_watch_notes() {
+function labmates_watch_image_metadata() {
 	add_filter( 'wp_image_maybe_exif_rotate', 'labmates_original_orientation', 10, 2 );
-	add_filter( 'wp_update_attachment_metadata', 'labmates_photo_scrubbed', 10, 2 );
+	add_filter( 'wp_update_attachment_metadata', 'labmates_scrub_image_meta', 10, 2 );
 }

@@ -93,7 +93,7 @@ function labmates_import_command( $args, $assoc ) {
 /**
  * Who must not travel (SPEC §9): everyone in the bin and everyone left
  * unfinished, each with the files under uploads that are theirs alone:
- * every picture marked as theirs that nothing else is found using, with
+ * every picture they own that nothing else is found using, with
  * every size and any original kept, as paths relative to the uploads
  * folder.  Reads only.
  *
@@ -113,7 +113,7 @@ function labmates_stay_behind() {
 		foreach ( $ask( array( 'post_type' => 'labmates_person', 'post_status' => array( 'trash', 'auto-draft' ) ) ) as $person ) { // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing
 			$files = array();
 			foreach ( $ask( array( 'post_type' => 'attachment', 'post_status' => 'any', 'fields' => 'ids', 'meta_key' => '_labmates_photo_owner', 'meta_value' => $person->ID ) ) as $photo ) { // phpcs:ignore WordPress.DB.SlowDBQuery, WordPress.Arrays.ArrayDeclarationSpacing
-				foreach ( labmates_photo_uses( $photo, $person->ID ) ? array() : labmates_photo_files( $photo ) as $file ) {
+				foreach ( labmates_photo_other_uses( $photo, $person->ID ) ? array() : labmates_photo_files( $photo ) as $file ) {
 					$file = wp_normalize_path( $file );
 					if ( ! str_starts_with( $file, $base ) ) {
 						return new WP_Error( 'labmates_outside', 'A file of theirs is outside the uploads folder.' );

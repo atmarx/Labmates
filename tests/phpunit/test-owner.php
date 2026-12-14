@@ -40,7 +40,7 @@ class Test_Labmates_Owner extends Labmates_TestCase {
 			$_POST = array();
 			clean_post_cache( $photo );
 			$this->assertSame( $ada, wp_get_post_parent_id( $photo ), "$role: core changed the parent" );
-			$this->assertFalse( labmates_photo_is_own( $photo, $ada ), "$role: and it is not theirs" );
+			$this->assertFalse( labmates_photo_is_owned_by( $photo, $ada ), "$role: and it is not theirs" );
 			$this->assertSame( '', get_post_meta( $photo, '_labmates_photo_owner', true ) );
 			set_post_thumbnail( $ada, $photo );
 			$this->assertSame( 'not_own', labmates_photo_removal( $ada )['reason'], "$role: nor deleted with them" );
@@ -52,7 +52,7 @@ class Test_Labmates_Owner extends Labmates_TestCase {
 
 		$made = $this->upload( $ada );
 		$this->assertSame( 201, $made->get_status() );
-		$this->assertTrue( labmates_photo_is_own( $made->get_data()['id'], $ada ), 'the honest path' );
+		$this->assertTrue( labmates_photo_is_owned_by( $made->get_data()['id'], $ada ), 'the honest path' );
 
 		// Uploaded for nobody, or for a page: no mark.
 		$this->assertFalse( (bool) get_post_meta( $this->upload( 0 )->get_data()['id'], '_labmates_photo_owner', true ) );
@@ -61,7 +61,7 @@ class Test_Labmates_Owner extends Labmates_TestCase {
 		// An update naming the person marks nothing.
 		$library = $this->upload( 0 )->get_data()['id'];
 		$this->assertSame( 200, $this->rest( 'POST', "/wp/v2/media/$library", array( 'post' => $ada ) )->get_status() );
-		$this->assertFalse( labmates_photo_is_own( $library, $ada ) );
+		$this->assertFalse( labmates_photo_is_owned_by( $library, $ada ) );
 
 		// An Author may upload, but not for a person they cannot edit.
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'author' ) ) );

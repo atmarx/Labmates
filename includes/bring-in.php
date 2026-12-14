@@ -321,7 +321,7 @@ function labmates_import_person( $item, $shown, &$section ) {
  * theirs (marked, and cleaned exactly as an upload is) only if it was
  * uploaded while editing the very team their people arrive shown from (its
  * parent is that team), nobody's mark is on it, nobody else was given it
- * this run, and nothing else is found using it (labmates_photo_uses()).
+ * this run, and nothing else is found using it (labmates_photo_other_uses()).
  * Any other picture is not touched.  A typed address is never enough, whoever
  * typed it: the search for other uses cannot see a theme setting, a widget
  * or another plugin's field, so the site's header could be named.
@@ -345,17 +345,17 @@ function labmates_import_photo( $address, $person, $dry, &$claimed, $found = 0, 
 	if ( ! $photo || ! wp_attachment_is_image( $photo ) ) {
 		return array( 'missing', 0 );
 	}
-	$alone             = $team && (int) get_post_field( 'post_parent', $photo ) === (int) $team && labmates_tm_trusted( $photo, get_post_field( 'post_author', $photo ) ) && ! isset( $claimed[ $photo ] ) && ! get_post_meta( $photo, '_labmates_photo_owner', true ) && ! labmates_photo_uses( $photo, $person );
+	$alone             = $team && (int) get_post_field( 'post_parent', $photo ) === (int) $team && labmates_tm_trusted( $photo, get_post_field( 'post_author', $photo ) ) && ! isset( $claimed[ $photo ] ) && ! get_post_meta( $photo, '_labmates_photo_owner', true ) && ! labmates_photo_other_uses( $photo, $person );
 	$claimed[ $photo ] = true;
 	if ( $alone && ! $dry ) {
 		// SPEC §6.21: the import is the second and last writer of this mark,
 		// after labmates_photo_uploaded_for().  Then cleaned as an upload is:
 		// the fields WordPress copied from the file's notes, its record of
-		// them (labmates_photo_scrubbed() runs on this write), and every file
+		// them (labmates_scrub_image_meta() runs on this write), and every file
 		// when it becomes their photo (labmates_photo_chosen()).
 		update_post_meta( $photo, '_labmates_photo_owner', $person );
 		require_once ABSPATH . 'wp-admin/includes/image.php'; // The media route has it; ours and the command need it.
-		labmates_photo_unnoted( get_post( $photo ), new WP_REST_Request() );
+		labmates_clear_embedded_fields( get_post( $photo ), new WP_REST_Request() );
 		wp_update_attachment_metadata( $photo, wp_get_attachment_metadata( $photo, true ) );
 	}
 	if ( ! $dry ) {

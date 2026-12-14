@@ -415,7 +415,7 @@ class Test_Labmates_Agreement extends Labmates_TestCase {
 		$photo = $this->library_upload();
 		$this->assertSame( 403, $this->rest( 'POST', "/wp/v2/media/$photo", array( 'post' => $ada ) )->get_status() );
 		clean_post_cache( $photo );
-		$this->assertFalse( labmates_photo_is_own( $photo, $ada ) );
+		$this->assertFalse( labmates_photo_is_owned_by( $photo, $ada ) );
 		$this->assertSame( 200, $this->rest( 'POST', "/wp/v2/media/$photo", array( 'alt_text' => 'Still theirs to edit' ) )->get_status() );
 	}
 }

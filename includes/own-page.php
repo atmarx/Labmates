@@ -56,10 +56,10 @@ function labmates_own_page_options() {
  * version or the address's first word has changed; never on every load.
  */
 function labmates_flush_if_changed() {
-	$mark = LABMATES_VERSION . '|' . labmates_page_base();
-	if ( get_option( 'labmates_rewrite' ) !== $mark ) {
+	$version = LABMATES_VERSION . '|' . labmates_page_base();
+	if ( get_option( 'labmates_rewrite' ) !== $version ) {
 		flush_rewrite_rules( false );
-		update_option( 'labmates_rewrite', $mark, true );
+		update_option( 'labmates_rewrite', $version, true );
 	}
 }
 
@@ -102,8 +102,9 @@ function labmates_child_page_wins( $vars ) {
  * §2).  Nor may any list or feed, even of people who all have pages: a list
  * of people is the roster's job, and a feed would print the editor who saved
  * each one as its author.  The sitemap's own query is the one list let
- * through, marked by labmates_sitemap_args(); a visitor cannot set that mark
- * from an address, since it is not a public query variable.
+ * through, flagged by labmates_sitemap_args() with the labmates_sitemap
+ * query variable; a visitor cannot set that flag from an address, since it
+ * is not a public query variable.
  *
  * @param WP_Post  $person The person.
  * @param WP_Query $query  The query that found them.
@@ -122,8 +123,8 @@ function labmates_person_open( $person, $query ) {
  * feeds and comment feeds, archives, search, the embed view, the sitemap's
  * own query, and any secondary front-end query (a Query Loop block).  So the
  * rule is applied once, to what front-end queries return, as
- * labmates_drop_closed() does for pictures.  A singular query left with
- * nothing is WordPress's own 404.  Our own queries (get_posts) suppress
+ * labmates_drop_blocked_photos() does for pictures.  A singular query left
+ * with nothing is WordPress's own 404.  Our own queries (get_posts) suppress
  * filters and are not touched; the dashboard, REST (closed by the
  * controller), cron and the command line are not visitors.
  *
@@ -131,7 +132,7 @@ function labmates_person_open( $person, $query ) {
  * @param WP_Query  $query The query.
  * @return WP_Post[]
  */
-function labmates_drop_closed_people( $posts, $query ) {
+function labmates_drop_people_without_page( $posts, $query ) {
 	if ( is_admin() || wp_is_serving_rest_request() || wp_doing_cron() || ( defined( 'WP_CLI' ) && WP_CLI ) ) {
 		return $posts;
 	}
@@ -341,7 +342,7 @@ function labmates_watch_own_page() {
 	add_action( 'init', 'labmates_flush_if_changed', 30 );
 	add_action( 'init', 'labmates_register_page_template' );
 	add_filter( 'request', 'labmates_child_page_wins' );
-	add_filter( 'posts_results', 'labmates_drop_closed_people', 10, 2 );
+	add_filter( 'posts_results', 'labmates_drop_people_without_page', 10, 2 );
 	add_filter( 'the_content', 'labmates_page_content', 20 );
 	add_filter( 'wp_sitemaps_post_types', static fn( $types ) => $types + array( 'labmates_person' => get_post_type_object( 'labmates_person' ) ) );
 	add_filter( 'wp_sitemaps_posts_query_args', 'labmates_sitemap_args', 10, 2 );

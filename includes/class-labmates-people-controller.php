@@ -103,7 +103,7 @@ class Labmates_People_Controller extends WP_REST_Posts_Controller {
 	public function create_item( $request ) {
 		$response = labmates_own_page_refusal( null, $request ) ?? labmates_agreement_refusal( null, $request ) ?? parent::create_item( $request );
 		if ( ! is_wp_error( $response ) && ! empty( $request['labmates_unfinished'] ) ) {
-			labmates_mark_unfinished( (int) $response->get_data()['id'] );
+			labmates_timestamp_unfinished( (int) $response->get_data()['id'] );
 		}
 		return $response;
 	}

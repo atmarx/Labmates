@@ -58,7 +58,7 @@ class Test_Leaving extends Labmates_TestCase {
 		$this->assertNotNull( get_post( $id ), 'nobody is deleted' );
 
 		$unfinished = $this->person( 'Unfinished', 'staff', array(), array( 'post_status' => 'auto-draft' ) );
-		labmates_mark_unfinished( $unfinished );
+		labmates_timestamp_unfinished( $unfinished );
 		wp_clear_scheduled_hook( 'labmates_sweep_unfinished' );
 		labmates_activate();
 		$this->assertNotFalse( wp_next_scheduled( 'labmates_sweep_unfinished' ), 'the sweep resumes' );
