@@ -5,6 +5,13 @@
  * Feature layout.  Every read of teachPress is in teachpress.php; this file
  * only draws what that one hands back, laid out by us in the theme's type.
  *
+ * A "spelling" is one teachPress author record, a number and a name; the
+ * ones picked for a person are stored in their labmates_papers meta.
+ *
+ * Hooks: the filter labmates_page_papers (their own page), and
+ * rest_api_init (the labmates_papers_gone field, and teachpress.php's
+ * authors route).  Owns no options.
+ *
  * @package Labmates
  */
 
@@ -131,8 +138,8 @@ function labmates_draw_paper( $paper, $authors = true, $pages = array() ) {
 
 /**
  * Their papers on their own page: a "Papers" heading one level below the
- * theme's title, then each year, newest first.  Through the filter stage 3a
- * left (labmates_page_papers()); the page answers only for someone shown.
+ * theme's title, then each year, newest first.  Through the filter in
+ * labmates_page_papers(); the page answers only for someone shown.
  *
  * @param string  $html   What is there already.
  * @param WP_Post $person The person.

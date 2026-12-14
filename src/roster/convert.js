@@ -2,8 +2,8 @@
  * "Convert to plain blocks" (SPEC §10): the roster becomes WordPress's own
  * headings, pictures, paragraphs and lists, made from the server's copy by
  * WordPress's own HTML-to-blocks conversion, so there is still one drawing.
- * None of our marks survive it, so the copy's reader finds nobody on a
- * converted page.
+ * None of our data attributes survive it, so the copy's reader finds
+ * nobody on a converted page.
  */
 import apiFetch from '@wordpress/api-fetch';
 import { Button, Modal } from '@wordpress/components';
@@ -57,8 +57,9 @@ export async function currentCopy(
 }
 
 /**
- * WordPress's own blocks from a copy, with our wrappers and marks taken out
- * first: every data-labmates-* attribute and every class of ours.
+ * WordPress's own blocks from a copy, with our wrappers and data
+ * attributes taken out first: every data-labmates-* attribute and every
+ * class of ours.
  *
  * The copy is stored text, and a copy that came with another site's pages
  * was never filtered here.  So it is read in a template's own document,

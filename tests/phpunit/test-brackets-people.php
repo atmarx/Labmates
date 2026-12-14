@@ -1,6 +1,6 @@
 <?php
 /**
- * Stage 5 review: a square bracket in people's own text is printed so that
+ * A square bracket in people's own text is printed so that
  * WordPress's shortcode pass over the page cannot run it, on the roster and
  * on a person's own page; and a name with brackets survives the round trip
  * through the plain copy and back, unchanged and never escaped twice.

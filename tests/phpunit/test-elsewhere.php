@@ -1,6 +1,6 @@
 <?php
 /**
- * Stage 4b-fix: a copy written somewhere else (SPEC §10).  A redraw does not
+ * A copy written somewhere else (SPEC §10).  A redraw does not
  * wipe a copy from elsewhere while it names anyone the records lack; a page
  * that was in the site when the plugin first ran is shown to visitors as it
  * was; removal still wins.

@@ -1,5 +1,5 @@
 /**
- * Stage 4c: finding what is held about someone (SPEC §9).  Someone in the
+ * Finding what is held about someone (SPEC §9).  Someone in the
  * bin is found by name from the People list, their file is downloaded and
  * read, and they are deleted for good from there; WordPress's own Tools
  * screens say to look by name.  Screenshots go to artifacts/stage-4c/.

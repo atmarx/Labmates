@@ -103,7 +103,7 @@ class Test_Labmates_Agreement extends Labmates_TestCase {
 	}
 
 	/**
-	 * Stage 2d: "already listed" is a record of its own (SPEC §9).  It shows
+	 * "already listed" is a record of its own (SPEC §9).  It shows
 	 * them, says truthfully that nobody recorded an agreement, and the next
 	 * change to what is said about them asks for the tick.  Before 2d this
 	 * was any published person with no agreement; now that person is not
@@ -177,8 +177,8 @@ class Test_Labmates_Agreement extends Labmates_TestCase {
 	}
 
 	/**
-	 * Stage 2d: the person has no record (waiting() where the helper used to
-	 * make everyone so), and coming back from the bin does not show them.
+	 * The person has no record (waiting() where the helper used to make
+	 * everyone so), and coming back from the bin does not show them.
 	 */
 	public function test_undoing_a_removal_puts_someone_back_as_they_were_and_no_more() {
 		$id = $this->waiting( 'Ada Imported', 'staff' );
@@ -328,9 +328,9 @@ class Test_Labmates_Agreement extends Labmates_TestCase {
 	}
 
 	/**
-	 * Stage 2e, rewritten from the claim: a new person is saved, unfinished,
-	 * before their picture is uploaded; the upload is theirs and cleaned as
-	 * it arrives, and the save that finishes them keeps it so.
+	 * A new person is saved, unfinished, before their picture is uploaded;
+	 * the upload is theirs and cleaned as it arrives, and the save that
+	 * finishes them keeps it so.
 	 */
 	public function test_an_upload_for_a_new_person_is_theirs_and_cleaned() {
 		$made = $this->rest( 'POST', '/wp/v2/labmates_person', array( 'labmates_unfinished' => true ) );

@@ -6,6 +6,16 @@
  * Who has a page is worked out from the records each time
  * (labmates_has_page()); the switch is the only thing stored.
  *
+ * Hooks: init (rewrite rules flushed when they change; the page's block
+ * template), request, posts_results (people without a page are dropped
+ * from front-end queries), the_content (the page's body), the sitemap's
+ * filters, comments and pings, adjacent posts, the featured image, the
+ * stylesheet and a few theme filters.  Also the plugin's activation.
+ *
+ * Options it owns: labmates_rewrite (the version and address the rewrite
+ * rules were last flushed for).  Meta: labmates_own_page, the switch,
+ * registered in model.php.
+ *
  * @package Labmates
  */
 
@@ -200,15 +210,17 @@ function labmates_rosters_of( $person, $first = false ) {
 }
 
 /**
- * Where the papers go on a person's page.  Stage 3b fills it from teachPress
- * (design §4); it prints nothing now.
+ * Where the papers go on a person's page (design §4).  papers.php fills it
+ * from teachPress, through the filter below; with teachPress not ready it
+ * stays empty.
  *
  * @param WP_Post $person The person.
  * @return string Markup, escaped.
  */
 function labmates_page_papers( $person ) {
 	/**
-	 * Filters the papers on a person's own page.  Empty until stage 3b.
+	 * Filters the papers on a person's own page.  Empty by default;
+	 * labmates_papers_on_page() adds them.
 	 *
 	 * @param string  $html   Escaped markup.
 	 * @param WP_Post $person The person.

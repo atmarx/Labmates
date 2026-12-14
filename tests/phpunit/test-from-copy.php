@@ -1,6 +1,6 @@
 <?php
 /**
- * Stage 4b: people read back out of a page's plain copy (SPEC §10), who
+ * People read back out of a page's plain copy (SPEC §10), who
  * are not in this site's records.  They arrive hidden (SPEC §8, rule 2).
  *
  * @package Labmates

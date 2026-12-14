@@ -1,6 +1,6 @@
 <?php
 /**
- * Stage 5 review: a spelling picked by two shown people is nobody's in
+ * A spelling picked by two shown people is nobody's in
  * particular, whether or not the other one has a page (SPEC §7.1).
  * Invented authors and invented papers.
  *

@@ -88,13 +88,13 @@ export function useDrag( canvas, layoutRef, onDrop, onClickPerson, enabled ) {
 		const document = element.ownerDocument;
 		let drag = null;
 
-		const clearMark = () => {
+		const clearDropIndicator = () => {
 			document
 				.querySelectorAll(
 					'.is-labmates-drop-before, .is-labmates-drop-after, .is-labmates-drop-into'
 				)
-				.forEach( ( marked ) =>
-					marked.classList.remove(
+				.forEach( ( indicated ) =>
+					indicated.classList.remove(
 						'is-labmates-drop-before',
 						'is-labmates-drop-after',
 						'is-labmates-drop-into'
@@ -179,7 +179,7 @@ export function useDrag( canvas, layoutRef, onDrop, onClickPerson, enabled ) {
 			drag.moving = true;
 			drag.li.classList.add( 'is-labmates-dragging' );
 			edgeScroll( event.clientY );
-			clearMark();
+			clearDropIndicator();
 			drag.target = dropAt(
 				document,
 				event.clientX,
@@ -188,18 +188,18 @@ export function useDrag( canvas, layoutRef, onDrop, onClickPerson, enabled ) {
 				layoutRef.current.sections
 			);
 			if ( drag.target ) {
-				let mark = 'is-labmates-drop-into';
+				let indicator = 'is-labmates-drop-into';
 				if (
 					drag.target.element !==
 					layoutRef.current.sections.find(
 						( s ) => s.term === drag.target.term
 					)?.list
 				) {
-					mark = drag.target.after
+					indicator = drag.target.after
 						? 'is-labmates-drop-after'
 						: 'is-labmates-drop-before';
 				}
-				drag.target.element.classList.add( mark );
+				drag.target.element.classList.add( indicator );
 			}
 		};
 
@@ -210,7 +210,7 @@ export function useDrag( canvas, layoutRef, onDrop, onClickPerson, enabled ) {
 			const done = drag;
 			drag = null;
 			stopScroll();
-			clearMark();
+			clearDropIndicator();
 			done.li.classList.remove( 'is-labmates-dragging' );
 			if ( done.li.hasPointerCapture( event.pointerId ) ) {
 				done.li.releasePointerCapture( event.pointerId );
@@ -245,7 +245,7 @@ export function useDrag( canvas, layoutRef, onDrop, onClickPerson, enabled ) {
 				drag.li.classList.remove( 'is-labmates-dragging' );
 			}
 			drag = null;
-			clearMark();
+			clearDropIndicator();
 		};
 
 		// The drawing's own links do nothing in the editor.

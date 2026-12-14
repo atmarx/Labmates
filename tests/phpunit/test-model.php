@@ -49,7 +49,7 @@ class Test_Labmates_Model extends Labmates_TestCase {
 	}
 
 	/**
-	 * Stage 3a: the dashboard's People screen is back (design/own-page.md §5).
+	 * The dashboard's People screen is back (design/own-page.md §5).
 	 */
 	public function test_people_have_a_dashboard_menu() {
 		$type = get_post_type_object( 'labmates_person' );
@@ -180,7 +180,7 @@ class Test_Labmates_Model extends Labmates_TestCase {
 	}
 
 	public function test_the_server_stamps_consent_not_the_request() {
-		// Hidden, so stage 2's agreement rule (400) does not answer first.
+		// Hidden, so the agreement rule (400) does not answer first.
 		$id      = $this->person( 'Ada Testperson', 'staff', array(), array( 'post_status' => 'draft' ) );
 		$request = new WP_REST_Request( 'POST', "/wp/v2/labmates_person/$id" );
 		$request->set_body_params( array( 'meta' => array( 'labmates_listed_ok_by' => 1 ) ) );

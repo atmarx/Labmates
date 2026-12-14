@@ -1,7 +1,7 @@
 <?php
 /**
- * What stage 1d's report carried into stage 2: deactivation, the race on
- * clearing an owed redraw (SPEC §6.19), and a photo edited afterwards (§9).
+ * Deactivation, the race on clearing the record that a redraw is needed
+ * (SPEC §6.19), and a photo edited afterwards (§9).
  *
  * @package Labmates
  */

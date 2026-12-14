@@ -4,6 +4,20 @@
  * the page's own content, so the page still reads when the plugin is not
  * running.  The server writes it; the editor only carries it.
  *
+ * A "redraw" rewrites every copy straight into the database rows.  Any
+ * change to what a roster shows queues one for the end of the request and
+ * records that one is needed, so a request that dies does not lose it.
+ *
+ * Hooks: wp_insert_post_data (the copy on each save, emptied in
+ * revisions), wp_save_post_revision_post_has_changed, init (a needed
+ * redraw resumed), the scheduled retry event, shutdown, and every change
+ * to a person, their meta, a photo's description or a section.  Also the
+ * plugin's deactivation, and the lists of options and events the
+ * uninstall removes.
+ *
+ * Options it owns: labmates_redraw_pending and labmates_redraw_mark (see
+ * the constants below).
+ *
  * @package Labmates
  */
 
@@ -135,7 +149,7 @@ function labmates_takes_copy( $post_type ) {
 }
 
 /**
- * On a save of content the block editor edits: a fresh copy.  For a
+ * On a save of content the block editor edits: a newly drawn copy.  For a
  * revision of such content, none, so a person removed on request does not
  * live on in a page's history.
  *

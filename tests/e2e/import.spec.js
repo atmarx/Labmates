@@ -1,5 +1,5 @@
 /**
- * Stage 4a: bringing people in from Team Members, from the empty roster.
+ * Bringing people in from Team Members, from the empty roster.
  * Team Members' data is written by tests/e2e/fixtures/teams.php; the
  * screenshots go to artifacts/stage-4a/.
  */

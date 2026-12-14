@@ -1,5 +1,5 @@
 /**
- * Stage 4b-fix: a copy written somewhere else (SPEC §10).  A page that was
+ * A copy written somewhere else (SPEC §10).  A page that was
  * in the site before the plugin first ran is shown to visitors as it was,
  * with this site's line for asking to be removed; the editor says so and
  * offers both ways on; the People screen lists the page.  The copy is

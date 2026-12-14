@@ -1,5 +1,5 @@
 /**
- * Development only: the screenshot matrix (SPEC §11, stage 1c).  For each of
+ * Development only: the screenshot matrix (SPEC §11).  For each of
  * the four themes: the seeded People page at 1300, 780 and 400 wide with
  * default options; at 1300 with circle photos and large cards; and at 1300
  * with the block set to wide alignment.  Into artifacts/stage-1c/<theme>/.

@@ -2,14 +2,13 @@
  * What the block saves in the page (SPEC §7.1).  For the whole group,
  * teachPress's own shortcode for the same list, so that when Labmates is
  * gone the page falls back to teachPress's list.  For one person, nothing:
- * her author numbers would be frozen into the page, go stale when
+ * her author numbers would be frozen into the page, go out of date when
  * teachPress is re-imported, and outlive her being hidden.  While Labmates
  * is here the server drops the saved text unread.
  *
- * Read in teachPress 9.0.13, core/shortcodes.php: tp_list_shortcode()
- * passes its attributes to tp_publist_shortcode(); "headline" 1 is by
- * year, 0 none; "pagination" 0 with "entries_per_page" N is the first N,
- * with 0 all.
+ * The attributes we write, as checked against teachPress 9.0.13:
+ * "headline" 1 groups the list by year, 0 does not; "pagination" 0 with
+ * "entries_per_page" N shows the first N, or all of them with 0.
  *
  * @param {Object} attributes The block's attributes.
  * @return {string} The shortcode, or '' for one person.

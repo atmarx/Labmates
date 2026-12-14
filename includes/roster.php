@@ -1,7 +1,11 @@
 <?php
 /**
- * The roster block: its options, checked, and who it shows (SPEC §4).  The
- * drawing itself is in draw.php.
+ * The roster block, labmates/roster: its options, checked, and who it
+ * shows (SPEC §4).  The drawing itself is in draw.php; the copy the block
+ * keeps in the page is copy.php's.
+ *
+ * Registers the block from build/roster on init (from labmates.php), with
+ * labmates_render_roster() as its render callback.  Owns no options.
  *
  * @package Labmates
  */
@@ -165,7 +169,7 @@ function labmates_roster_groups( $options ) {
 	$editing = ! empty( $options['editing'] );
 	$query   = array(
 		'post_type'      => 'labmates_person',
-		// Editing mode shows hidden people too, marked (editing.php).
+		// Editing mode shows hidden people too, flagged as hidden (editing.php).
 		'post_status'    => $editing ? array( 'publish', 'draft', 'pending', 'future', 'private' ) : 'publish',
 		'posts_per_page' => -1,
 		'orderby'        => array(
@@ -175,7 +179,7 @@ function labmates_roster_groups( $options ) {
 	);
 	// The drawing decides who is shown (SPEC §6.20): a visitor gets only
 	// those published with a record on file, however they were published.
-	// Editing mode keeps everyone, marked.
+	// Editing mode keeps everyone, flagged by data attributes.
 	$found = static fn( $query ) => $editing ? get_posts( $query ) : array_values( array_filter( get_posts( $query ), 'labmates_may_show' ) );
 	if ( $options['people'] ) {
 		$people = $found(
@@ -372,7 +376,7 @@ function labmates_unique_id( $id, $numbered ) {
 /**
  * The ids handed out so far, for the page being drawn.
  *
- * @param array|null $replace New set, to start a fresh page or restore one.
+ * @param array|null $replace New set, to start a new page or restore one.
  * @return array<string,bool> The set before any replacement.
  */
 function labmates_used_ids( $replace = null ) {

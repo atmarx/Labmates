@@ -99,7 +99,7 @@ test.describe( 'The plain copy', () => {
 			requestUtils.rest( {
 				method: 'POST',
 				path: '/wp/v2/labmates_person',
-				// Shown, so agreed (SPEC §9; stage 2 refuses it otherwise).
+				// Shown, so agreed (SPEC §9; the save is refused otherwise).
 				data: {
 					status: 'publish',
 					labmates_agreement: { listed: true, how: 'email' },

@@ -1,5 +1,5 @@
 /**
- * Stage 2d: the drawing decides who is shown (SPEC §6.20), and whose a photo
+ * The drawing decides who is shown (SPEC §6.20), and whose a photo
  * is we write down ourselves (§6.21).  Each is checked on the public page as
  * a visitor gets it.  Screenshots go to artifacts/stage-2d/.
  */

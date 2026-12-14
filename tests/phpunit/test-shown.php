@@ -1,6 +1,6 @@
 <?php
 /**
- * Stage 2d: the drawing decides who is shown (SPEC §6.20, §9).  The fourth
+ * The drawing decides who is shown (SPEC §6.20, §9).  The fourth
  * review found people shown with no agreement on record, by doors the REST
  * refusal does not stand at.  Each test here is one of its reproductions,
  * turned around.

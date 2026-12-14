@@ -218,7 +218,7 @@ function labmates_draw_person( $person, $layout, $level, $options ) {
 			// Their latest papers ride inside the drawing, so whoever may be
 			// drawn decides who has them (SPEC §6.20).  Not in the plain copy:
 			// another plugin's papers change without telling anyone, so a copy
-			// would go stale silently (design/own-page.md §4).  Not in editing
+			// would go out of date unseen (design/own-page.md §4).  Not in editing
 			// mode, which links nothing; nor at the head of their own page.
 			'feature' === $layout && $level && ! $editing && empty( $options['copy'] ) ? labmates_draw_feature_papers( $person, $level ) : '',
 		);
@@ -295,7 +295,7 @@ function labmates_draw_photo( $person, $options = array() ) {
 		// The shortcode pass reads attributes too.  esc_attr() leaves an
 		// entity as it is, and a reader decodes it.
 		$alt = str_replace( array( '[', ']' ), array( '&#91;', '&#93;' ), $alt );
-		// Marked at a modest size, so a copy shown with none of our styles is a
+		// Given a modest size, so a copy shown with none of our styles is a
 		// list of people and not a column of posters (SPEC §10).  The file, and
 		// srcset, stay large for sharp screens; our stylesheet sizes the image.
 		$src   = wp_get_attachment_image_src( $photo, 'labmates-photo' );

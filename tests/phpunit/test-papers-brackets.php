@@ -1,8 +1,8 @@
 <?php
 /**
- * Stage 5: a square bracket in teachPress's text is printed so that
+ * A square bracket in teachPress's text is printed so that
  * WordPress's shortcode pass over the page cannot read it as a shortcode
- * (SPEC §7.1).  Asked of the places stage 3b draws papers, as a visitor's
+ * (SPEC §7.1).  Asked of the places a person's papers are drawn, as a visitor's
  * page gets them through the_content, with teachPress's own shortcodes
  * registered.  Invented papers.
  *

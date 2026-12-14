@@ -1,6 +1,6 @@
 <?php
 /**
- * Stage 4a: the import from Team Members (SPEC §8).  Team Members' code is
+ * The import from Team Members (SPEC §8).  Team Members' code is
  * not loaded here: its data is written as Team Members 5.4.2 writes it, so
  * every test is also the import working with the old plugin switched off.
  *
@@ -334,7 +334,7 @@ class Test_Import extends Labmates_TestCase {
 				'ID'          => $photo,
 				'post_parent' => $team,
 			)
-		); // Uploaded while editing the team (stage 4a-fix).
+		); // Uploaded while editing the team.
 		$this->placed( $team );
 
 		$list = labmates_import();
@@ -466,9 +466,9 @@ class Test_Import extends Labmates_TestCase {
 		update_post_meta( $team, '_tmm_head', array( $this->entry( 'Lu', 'Example' ), $this->entry( 'Kim', 'Example' ), $this->entry( 'Kim', 'Example' ) ) );
 		$this->assertSame( array(), labmates_import()['shown'] );
 		update_post_meta( $team, '_tmm_head', array( $this->entry( 'Lu', 'Example' ), $this->entry( 'Kimberly', 'Example' ), $this->entry( 'Kim', 'Example' ) ) );
-		$this->assertSame( array( 'Kimberly Example' ), labmates_import()['later'], 'hidden since stage 4a-fix: a second pass shows nobody' );
+		$this->assertSame( array( 'Kimberly Example' ), labmates_import()['later'], 'a second pass shows nobody' );
 
-		// Deliberately, from the command only: bring Lu back, hidden (stage 4a-fix).
+		// Deliberately, from the command only: bring Lu back, hidden.
 		$this->assertSame( array( 'Lu Example' ), labmates_import( array( 'again' => "$team:1" ) )['later'] );
 	}
 
@@ -483,7 +483,7 @@ class Test_Import extends Labmates_TestCase {
 				'ID'          => $photo,
 				'post_parent' => $team,
 			)
-		); // Uploaded while editing the team (stage 4a-fix).
+		); // Uploaded while editing the team.
 		$this->placed( $team );
 		delete_option( 'labmates_imported' );
 		$before = $this->snapshot();
@@ -578,7 +578,8 @@ class Test_Import extends Labmates_TestCase {
 	}
 
 	/**
-	 * Rule 4, built in stage 2, holds for someone imported.
+	 * SPEC §8, rule 4, holds for someone imported: a new fact asks for the
+	 * tick, a move does not.
 	 */
 	public function test_rule_4_a_new_fact_asks_for_the_tick_a_move_does_not() {
 		$this->placed( $this->team( 'Lab', array( $this->entry( 'Quin', 'Example', array( '_tmm_desc' => 'Before.' ) ) ) ) );
@@ -611,7 +612,7 @@ class Test_Import extends Labmates_TestCase {
 	public function test_the_route_is_for_managers_and_only_with_data() {
 		global $wp_rest_server; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals -- core's own.
 		$wp_rest_server = null; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals -- a fresh server registers the routes again.
-		$this->assertArrayHasKey( '/labmates/v1/import', rest_get_server()->get_routes(), 'there with no data too (stage 4b: any page may hold a copy)' );
+		$this->assertArrayHasKey( '/labmates/v1/import', rest_get_server()->get_routes(), 'there with no data too: any page may hold a copy' );
 		$this->assertSame( array(), $this->rest( 'POST', '/labmates/v1/import' )->get_data()['shown'], 'and brings nobody' );
 
 		$this->placed( $this->team( 'Lab', array( $this->entry( 'Ray', 'Example' ) ) ) );
@@ -658,7 +659,7 @@ class Test_Import extends Labmates_TestCase {
 				'ID'          => $own,
 				'post_parent' => $lab,
 			)
-		); // Uploaded while editing the team (stage 4a-fix).
+		); // Uploaded while editing the team.
 		$this->team( 'Hidden Team', array( $this->entry( 'Vic', 'Example' ) ), 'draft' );
 		$list = labmates_import();
 
@@ -721,7 +722,7 @@ class Test_Import extends Labmates_TestCase {
 				'ID'          => $photo,
 				'post_parent' => $team,
 			)
-		); // Uploaded while editing the team (stage 4a-fix).
+		); // Uploaded while editing the team.
 		$this->placed( $team );
 		labmates_import();
 		$this->assertSame( 200, $this->rest( 'DELETE', '/wp/v2/labmates_person/' . $this->made( 'Abe Example' )->ID, array( 'force' => true ) )->get_status() );

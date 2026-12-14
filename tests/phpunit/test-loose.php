@@ -1,8 +1,9 @@
 <?php
 /**
- * Stage 2e: a picture uploaded for a person is never loose (SPEC §6.22).
- * The first three tests are the reviewer's three findings, as reproduced
- * against stage 2d.
+ * A picture uploaded for a person is never loose (SPEC §6.22): the
+ * unfinished person and their sweep (unfinished.php), and blocked pictures
+ * (photo-access.php).  The first three tests are a security review's three
+ * findings, as reproduced before they were fixed.
  *
  * @package Labmates
  */

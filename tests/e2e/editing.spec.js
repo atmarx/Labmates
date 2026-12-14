@@ -1,5 +1,5 @@
 /**
- * Stage 2b, the editing interface (design/editing.md), in a real browser
+ * The editing interface (design/editing.md), in a real browser
  * against a real site.  Each flow is checked where it lands: on the public
  * page as a visitor gets it, and where it matters in what the server holds.
  * Screenshots of the main states go to artifacts/stage-2d/.

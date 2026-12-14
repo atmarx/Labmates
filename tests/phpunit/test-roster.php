@@ -1,7 +1,7 @@
 <?php
 /**
  * The public page (SPEC §4): layouts, options, the alumni line, initials,
- * and what stage 1 carried from stage 0 (§10).
+ * and the plain copy (§10).
  *
  * @package Labmates
  */
@@ -114,7 +114,7 @@ class Test_Labmates_Roster extends Labmates_TestCase {
 		foreach ( $ours as $key => $schema ) {
 			$this->assertTrue( isset( $schema['enum'] ) || in_array( $schema['type'], array( 'boolean', 'integer' ), true ) || ( 'array' === $schema['type'] && 'integer' === $schema['items']['type'] ), "$key is free text" );
 		}
-		$this->assertCount( 12, $ours ); // Stage 2 added removalPage, a page ID.
+		$this->assertCount( 12, $ours ); // Including removalPage, a page ID.
 		$this->assertSame( array( 'wide', 'full' ), $type->supports['align'] );
 		$this->assertTrue( $type->supports['color']['background'] );
 		$this->assertTrue( $type->supports['spacing']['padding'] );
@@ -529,7 +529,7 @@ class Test_Labmates_Roster extends Labmates_TestCase {
 	}
 
 	/**
-	 * Stage 1c: each link says whose it is, in hidden text inside the link,
+	 * Each link says whose it is, in hidden text inside the link,
 	 * which the reader ignores; the copy carries it too.
 	 */
 	public function test_each_link_says_whose_it_is() {
@@ -555,7 +555,7 @@ class Test_Labmates_Roster extends Labmates_TestCase {
 	}
 
 	/**
-	 * Stage 1c: with no section heading above them, names take the section
+	 * With no section heading above them, names take the section
 	 * level, so nothing is skipped under the page's h1.
 	 */
 	public function test_named_people_take_the_section_heading_level() {

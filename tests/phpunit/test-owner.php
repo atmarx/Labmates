@@ -1,6 +1,6 @@
 <?php
 /**
- * Stage 2d: whose a photo is, we write down ourselves (SPEC §6.21).  The
+ * Whose a photo is, we write down ourselves (SPEC §6.21).  The
  * fifth review made a picture "uploaded for" a person by changing its parent
  * through the dashboard's own form; the parent is no longer the proof.
  *

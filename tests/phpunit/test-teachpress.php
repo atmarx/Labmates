@@ -1,6 +1,6 @@
 <?php
 /**
- * Stage 3b: the one guarded file (SPEC §7).  Whether teachPress is ready,
+ * The one guarded file (SPEC §7).  Whether teachPress is ready,
  * teachPress present but broken, and the one route of our own, which lists
  * its authors.
  *

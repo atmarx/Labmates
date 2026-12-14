@@ -2,6 +2,15 @@
 /**
  * The person, the section, and what is stored about each (SPEC §3).
  *
+ * Registers, from labmates.php on init: the post type labmates_person
+ * (one person), the taxonomy labmates_section (their section; one each),
+ * every labmates_* meta key on a person and its cleaner, and the section
+ * meta labmates_order and labmates_layout.  Seeds the five default
+ * sections once (init, later).  Also who may manage people
+ * (labmates_manage_capability()).
+ *
+ * Options it owns: labmates_sections_seeded.
+ *
  * @package Labmates
  */
 

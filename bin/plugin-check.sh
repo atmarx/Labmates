@@ -3,7 +3,7 @@
 # site would get, not the repository with its tests and tooling.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-# The zip is only a step to release/; a stale one left in the root misleads.
+# The zip is only a step to release/; an old one left in the root misleads.
 trap 'rm -f labmates.zip' EXIT
 
 npm run --silent build

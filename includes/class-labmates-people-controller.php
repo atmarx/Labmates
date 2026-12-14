@@ -1,6 +1,12 @@
 <?php
 /**
- * People over the site's REST interface: only for those who may edit them.
+ * People over the site's REST interface (/wp/v2/labmates_person): only for
+ * those who may edit them.  The post type names this class as its
+ * controller (model.php).  Adds the create-only labmates_unfinished
+ * argument and the delete-only labmates_keep_photo, refuses a save that
+ * would show someone, or give them a page, without an agreement on record
+ * (editing.php, own-page.php), and says what deleting someone for good did
+ * to their photo.
  *
  * @package Labmates
  */

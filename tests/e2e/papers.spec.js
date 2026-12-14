@@ -1,5 +1,5 @@
 /**
- * Stage 3b: teachPress beside us (SPEC §7, design/own-page.md §4).  The
+ * TeachPress beside us (SPEC §7, design/own-page.md §4).  The
  * picker in the form; the papers on a person's own page, in the default
  * theme and a classic one, with the accessibility check; the Feature
  * layout's three and its link; and all of it gone, quietly, with teachPress

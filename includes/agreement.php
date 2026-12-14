@@ -7,6 +7,11 @@
  * how, when and who; and "carried", for someone a site was already showing
  * before this plugin arrived, written only by labmates_record_already_listed().
  *
+ * The records are person meta, registered in model.php: labmates_listed_ok
+ * and labmates_photo_ok, each with _how, _date and _by, and for a carried
+ * record labmates_listed_ok_source and _entry.  The form writes "agreed"
+ * through the labmates_agreement REST field (editing.php).  Hooks nothing.
+ *
  * @package Labmates
  */
 
@@ -81,7 +86,7 @@ function labmates_carried_sources() {
  * when and who (the current user, who ran the import).
  *
  * The only writer of this record.  For server-side code bringing in people a
- * site already showed (the import, stage 3); never reachable from a request:
+ * site already showed (the import); never reachable from a request:
  * the meta keys refuse every write over REST and through meta, and the form
  * offers no such choice.  It never replaces an agreement on record, and is
  * never shown as one: the form says "Nobody has recorded that {name} agreed

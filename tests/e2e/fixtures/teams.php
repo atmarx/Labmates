@@ -50,7 +50,7 @@ $labmates_entry = static function ( $first, $last, $job, $photo = '' ) {
 	}
 	return $entry;
 };
-// Written by someone who may manage people (stage 4a-fix): an administrator.
+// Written by someone who may manage people: an administrator.
 $labmates_admin = (int) get_users(
 	array(
 		'role'   => 'administrator',

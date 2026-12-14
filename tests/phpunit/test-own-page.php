@@ -1,6 +1,6 @@
 <?php
 /**
- * Stage 3a: a person's own page (design/own-page.md §1–§3, §6).  Who has
+ * A person's own page (design/own-page.md §1–§3, §6).  Who has
  * one, its address, and every door WordPress opens to it, each asked for
  * four people: one with a page, one shown with no page, one waiting
  * (published, no record) and one hidden; the last three with the switch on.

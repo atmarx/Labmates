@@ -8,6 +8,10 @@
  * for one person it saves nothing.  While Labmates is here the saved text
  * is never run.
  *
+ * Hooks: init (the block, labmates/papers), enqueue_block_editor_assets
+ * (the people the editor may pick), and rest_dispatch_request with
+ * rest_request_after_callbacks (the editor's preview).  Owns no options.
+ *
  * @package Labmates
  */
 

@@ -1,5 +1,5 @@
 /**
- * SPEC §11, stage 1c: the roster in the four themes it supports, and an
+ * SPEC §11: the roster in the four themes it supports, and an
  * accessibility check on every layout in each.
  *
  * For each theme, on the seeded lab: the stylesheet loads only where the

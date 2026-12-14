@@ -428,7 +428,7 @@ class Test_Labmates_Writer extends Labmates_TestCase {
 			array_intersect_key( $owed, array_flip( array( 'failed', 'gave_up' ) ) ),
 			'still owed, and counted as a miss'
 		);
-		$this->assertCount( 1, $owed['removed'], 'and the removal with it (stage 4b-fix)' );
+		$this->assertCount( 1, $owed['removed'], 'and the removal with it' );
 		$this->assertStringContainsString( 'Ada Testperson', $this->stored( $page ), 'nothing was written' );
 		labmates_redraw_copies();
 		$this->assertStringNotContainsString( 'Ada Testperson', $this->stored( $page ), 'the next redraw does it' );

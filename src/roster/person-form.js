@@ -55,7 +55,7 @@ const NEEDS_AGREEMENT = () =>
 	__( 'They need to have agreed to be listed first.', 'labmates' );
 
 /**
- * Marks a control refused, and ties it to the line that says why, so the
+ * Flags a control as refused, and ties it to the line that says why, so the
  * refusal is not carried by the red outline alone.
  *
  * @param {boolean} refused Whether it is.

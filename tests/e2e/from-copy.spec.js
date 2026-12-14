@@ -1,5 +1,5 @@
 /**
- * Stage 4b: people read back out of a page's plain copy who are not in the
+ * People read back out of a page's plain copy who are not in the
  * records, and "Convert to plain blocks".  The copy is written by
  * tests/e2e/fixtures/strangers.php; screenshots go to artifacts/stage-4b/.
  */

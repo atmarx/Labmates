@@ -1,6 +1,6 @@
 <?php
 /**
- * Stage 5: the Papers block (SPEC §7.1).  Its first use is a group's own
+ * The Papers block (SPEC §7.1).  Its first use is a group's own
  * Publications page, with no roster on it and perhaps nobody on the people
  * list yet.  Invented authors and invented papers.
  *

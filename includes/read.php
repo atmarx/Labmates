@@ -1,7 +1,10 @@
 <?php
 /**
  * Reading a plain copy back (SPEC §10): who is in it, their section, their
- * order and each field.  Everything read is untrusted.
+ * order and each field, from the data-labmates-* attributes draw.php
+ * writes.  Everything read is untrusted.  Used by the import from a page
+ * (from-copy.php) and by the check for strangers (elsewhere.php).  Hooks
+ * nothing and owns no options.
  *
  * @package Labmates
  */
@@ -101,7 +104,7 @@ function labmates_read_copy( $html ) {
 				);
 			}
 		}
-		// A mark with no value reads as true, and true == 'photo' in a switch.
+		// An attribute with no value reads as true, and true == 'photo' in a switch.
 		$field = $processor->get_attribute( 'data-labmates-field' );
 		switch ( is_string( $field ) ? $field : '' ) {
 			case 'photo':

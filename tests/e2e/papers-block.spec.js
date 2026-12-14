@@ -1,5 +1,5 @@
 /**
- * Stage 5: the Papers block (SPEC §7.1), as a group's own Publications page
+ * The Papers block (SPEC §7.1), as a group's own Publications page
  * is made: insert it, see the server's drawing, choose whose, publish, and
  * look at the page as a visitor.  Invented papers
  * (tests/e2e/fixtures/papers.php).  Screenshots go to artifacts/stage-5/.

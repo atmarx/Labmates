@@ -1,6 +1,6 @@
 <?php
 /**
- * The drawing in editing mode (stage 2), decided by the server only, and the
+ * The drawing in editing mode, decided by the server only, and the
  * line that says where to ask to be removed (SPEC §9).
  *
  * @package Labmates

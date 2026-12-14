@@ -120,7 +120,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 	const [ removalOpen, setRemovalOpen ] = useState( false );
 	const canvas = useRef();
 	// The same Drawing as layout, for the drag handlers, which are bound
-	// once and must not read a stale copy.
+	// once and must not read an out-of-date one.
 	const layoutRef = useRef( null );
 	// Where focus goes after the next redraw: { person, tool, scroll } for
 	// a person's toolbar button (scroll: bring them into view), or

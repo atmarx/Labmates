@@ -1,8 +1,9 @@
 <?php
 /**
  * Two commands for a hosting team (SPEC §8, §9), loaded only when WP-CLI
- * is running: the import, and the list of who must not travel when a site
- * is copied away.
+ * is running: `wp labmates import`, and `wp labmates stay-behind`, the
+ * list of who must not travel when a site is copied away (docs/commands.md).
+ * Owns no options.
  *
  * @package Labmates
  */

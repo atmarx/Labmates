@@ -1,6 +1,6 @@
 <?php
 /**
- * Stage 4a: the two commands for a hosting team.  WP-CLI is not loaded
+ * The two commands for a hosting team.  WP-CLI is not loaded
  * under PHPUnit, so a stand-in records what the commands say and turns an
  * error into an exception, as WP-CLI's own error() ends the run.
  *

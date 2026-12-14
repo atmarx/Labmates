@@ -1,6 +1,6 @@
 <?php
 /**
- * Stage 3b: a person joined to their spellings in teachPress, and their
+ * A person joined to their spellings in teachPress, and their
  * papers on their page and in the Feature layout (SPEC §7, design/own-page.md
  * §4).  Invented authors and invented papers.
  *

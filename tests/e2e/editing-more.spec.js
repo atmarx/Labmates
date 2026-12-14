@@ -1,5 +1,5 @@
 /**
- * Stage 2c: the flows stage 2b left untested, the long section, and a few
+ * The flows editing.spec.js leaves untested, the long section, and a few
  * more screenshots of the toolbar where it is hardest to fit.  Each is
  * checked on the public page as a visitor gets it.
  */
@@ -73,7 +73,7 @@ function writes( page ) {
 const shown = async ( group ) =>
 	rosterOf( await visit( '/people/' ) )[ group ] || [];
 
-test.describe( 'Flows stage 2b left untested', () => {
+test.describe( 'Flows editing.spec.js leaves untested', () => {
 	let made;
 
 	test.beforeEach( () => {

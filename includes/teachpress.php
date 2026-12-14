@@ -1,21 +1,23 @@
 <?php
 /**
  * Beside teachPress (SPEC §7): the one file that names its functions,
- * classes or tables.  Read only, never written.
+ * classes or tables.  Read only, never written.  Checked against
+ * teachPress 9.0.13.
  *
- * Read from teachPress 9.0.13's own source, not its version string
- * (get_tp_version() there says 9.0.12).  Two of its functions are called:
- * TP_Authors::get_authors_occurence() with no arguments, and
- * TP_Publications::get_publications() with WordPress's ARRAY_A and either
- * an author's number, a whole number, or nothing else at all.  Nothing
- * typed by anyone is handed to it: names are matched here, in PHP.  No
- * query of its tables is ours.
+ * Two of its functions are called: TP_Authors::get_authors_occurence()
+ * with no arguments, and TP_Publications::get_publications() with
+ * WordPress's ARRAY_A and either an author's number, a whole number, or
+ * nothing else at all.  Nothing typed by anyone is handed to it: names are
+ * matched here, in PHP.  No query of its tables is ours.
  *
- * Whatever comes back is untrusted text from whoever imported a BibTeX
- * file.  It is checked for shape here and escaped where it is drawn
- * (papers.php).  If teachPress throws, warns, prints, fails a query or
- * answers in a shape we do not know, the read gives nothing and the papers
- * go quiet: one maintainer, no promised interface, so this is the line.
+ * Whatever comes back is treated as untrusted text.  It is checked for
+ * shape here and escaped where it is drawn (papers.php).  If a read
+ * throws, warns, prints, fails a query or answers in a shape we do not
+ * know, it gives nothing and the papers go quiet: this file is where our
+ * code meets another plugin's, so it is where we draw the line.
+ *
+ * Hooks: the route GET /labmates/v1/authors, registered on rest_api_init
+ * from papers.php.  Owns no options or meta.
  *
  * @package Labmates
  */
@@ -106,7 +108,7 @@ function labmates_teachpress_authors() {
 function labmates_teachpress_papers( $author ) {
 	$author = (int) $author;
 	if ( $author < 1 ) {
-		return array(); // teachPress reads 0 as "no filter": every paper on the site.
+		return array(); // An author number of 0 would ask for every paper on the site.
 	}
 	return labmates_teachpress_shaped(
 		labmates_teachpress_quietly(
@@ -144,8 +146,8 @@ function labmates_teachpress_all_papers() {
 }
 
 /**
- * How many papers teachPress holds, from its own count (the same function
- * with its count flag: one COUNT over the same selection, no rows).
+ * How many papers teachPress holds: the same function, asked for a count
+ * rather than rows.
  *
  * @return int|null Null if it could not be read.
  */

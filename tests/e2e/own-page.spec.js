@@ -1,5 +1,5 @@
 /**
- * Stage 3a: a person's own page in the four themes, the switch in the form,
+ * A person's own page in the four themes, the switch in the form,
  * and the dashboard's People screen (design/own-page.md §1–§3, §5).
  * Screenshots go to artifacts/stage-3a/.
  */

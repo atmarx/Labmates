@@ -1,6 +1,6 @@
 <?php
 /**
- * Stage 3b: teachPress absent, as on a site where it is switched off (SPEC
+ * TeachPress absent, as on a site where it is switched off (SPEC
  * §7).  In a process of its own, which never loads it: the other tests load
  * teachPress into theirs, and a class once loaded cannot be unloaded.
  *

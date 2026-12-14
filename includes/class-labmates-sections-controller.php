@@ -1,7 +1,8 @@
 <?php
 /**
- * Sections over the site's REST interface: only for those who may manage
- * people.
+ * Sections over the site's REST interface (/wp/v2/labmates_section): only
+ * for those who may manage people.  The taxonomy names this class as its
+ * controller (model.php).
  *
  * @package Labmates
  */
