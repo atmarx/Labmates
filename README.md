@@ -46,6 +46,7 @@ GPL version 2 or later.  See [LICENSE](LICENSE).
 
 ## Development
 
+New to the code?  [docs/glossary.md](docs/glossary.md) is every house word it uses, one line each, and the stored names that keep older ones.
 
 ### What you need
 
@@ -92,27 +93,31 @@ The themes are WordPress.org's free releases, pinned in `.wp-env.json` and insta
 
 ### Layout
 
-- `labmates.php` loads `includes/` and hooks it up.
+- `labmates.php` loads `includes/` and hooks it up; `uninstall.php` removes the plugin's own options and scheduled events and nobody (SPEC §10).  Each file lists its own options, gathered by `labmates_own_options()`.
 - `includes/model.php` — the person, the section, their fields, who may manage them.
-- `includes/class-labmates-people-controller.php` — people over REST, for those who may edit them only.
-- `includes/class-labmates-sections-controller.php` — sections over REST, for those who may manage people only.
-- `includes/roster.php` — the block, its options checked, and who a roster shows.
+- `includes/class-labmates-people-controller.php`, `includes/class-labmates-sections-controller.php` — people and sections over REST, only for those who may edit or manage them.
+- `includes/roster.php` — the roster block, its options checked, and who a roster shows.
 - `includes/draw.php` — the one drawing of a roster, for the live page and the copy.
-- `includes/copy.php` — the plain copy: writing it, keeping it out of revisions.
-- `includes/read.php` — reading a copy back, and saying when it could not read all of it.
-- `includes/photo.php` — a person's photo: its location stripped when chosen, deleted with them.
-- `includes/agreement.php` — the records that let a person and their photo be shown, read by the drawing; the one writer of the "already listed" record.
-- `includes/import.php` — the one file that names Team Members' things, read only; `includes/bring-in.php` — the import (SPEC §8) and its route; `includes/commands.php` — `wp labmates import` and `wp labmates stay-behind`, loaded only under WP-CLI ([docs/commands.md](docs/commands.md)).
-- `includes/editing.php` — what the editing interface needs from the server: the drawing in editing mode, the agreement, the photo's truth, claiming an upload.  The contract is [docs/editing-api.md](docs/editing-api.md).
-- `includes/people-screen.php` — the dashboard's People list: where each person stands, the search (everyone still held, the bin included), and each row's download and *Delete for good*.
-- `includes/held.php` — what is held about a person (SPEC §9): the one record, the download's field, WordPress's exporter and eraser, the Tools screens' line, the suggested privacy-policy text.
-- `includes/teachpress.php` — the one file that reads teachPress, read only, through its own lookup functions; `includes/papers.php` — the Papers block and a person's papers.
-- `uninstall.php` — deleting the plugin removes its own options and scheduled events and nobody (SPEC §10); each file lists its own options, gathered by `labmates_own_options()`.
+- `includes/copy.php` — the plain copy: writing it, keeping it out of revisions, and the redraw.
+- `includes/read.php` — reading one copy back, and saying when it could not read all of it.
+- `includes/from-copy.php` — reading a whole page's copies, and who in them is not in the records.
+- `includes/elsewhere.php` — copies written somewhere else: kept while they name strangers, the first-run snapshot, and removal still winning.
+- `includes/agreement.php` — the records that let a person and their photo be shown, read by the drawing; the one writer of the "carried" record.
+- `includes/photo.php` — a person's photo: who owns it, its location stripped, deleted with them.
+- `includes/image-metadata.php` — what WordPress copied out of a photo's embedded metadata, and its saved orientation.
+- `includes/photo-access.php` — a person's picture kept out of WordPress's media routes for those who may not see it.
+- `includes/unfinished.php` — a new person saved unfinished so their photo can be uploaded, and the sweep that deletes them if nobody finishes.
+- `includes/editing.php` — what the editing interface needs from the server: the drawing in editing mode, the agreement, the photo's status.  The contract is [docs/editing-api.md](docs/editing-api.md).
+- `includes/own-page.php` — a person's own page: who has one, its address, and what a visitor sees.
+- `includes/people-screen.php` — the dashboard's People list: where each person stands, the search (everyone stored, the bin included), and each row's download and *Delete for good*.
+- `includes/personal-data.php` — everything stored about a person (SPEC §9): the one record, the download's field, WordPress's exporter and eraser, the Tools screens' line, the suggested privacy-policy text.
+- `includes/team-members.php` — the one file that names Team Members' things, read only; `includes/import.php` — the import (SPEC §8) and its route; `includes/commands.php` — `wp labmates import` and `wp labmates stay-behind`, loaded only under WP-CLI ([docs/commands.md](docs/commands.md)).
+- `includes/teachpress.php` — the one file that reads teachPress, read only, and the authors route; `includes/papers.php` — a person's papers; `includes/papers-block.php` — the Papers block.
 
-- `src/roster/` — the block's metadata and its editing interface, built to `build/roster/`.  `edit.js` fetches the server's editing drawing and lays the controls over it (`drawing.js`, `overlay.js`, `drag.js`, `moves.js`); the form and dialogs are `person-form.js`, `alumni-dialog.js`, `remove-dialog.js`; every request is in `api.js`.  `src/people-list/` is the People list's script; `src/person-screen/` is a person's own screen.
-- `tests/e2e/editing.spec.js` — one test per editing flow, each checked on the public page; it resets the site with `tests/e2e/fixtures/lab.php` and leaves screenshots and axe results in `artifacts/stage-2d/`.  `shown.spec.js` is who is shown and whose a photo is (stage 2d).
-- `tests/phpunit/`, `tests/e2e/` — the tests.  `tests/e2e/mu-plugins/` is mounted into the test site only; it takes the plugin away the ways a host would.
+- `src/roster/` — the roster block's metadata and its editing interface, built to `build/roster/`.  `edit.js` fetches the server's editing drawing and lays the controls over it (`drawing.js`, `overlay.js`, `drag.js`, `moves.js`); the form and its fields are `person-form.js`, `photo-field.js`, `links-field.js`, `papers-field.js`; the dialogs are `alumni-dialog.js`, `remove-dialog.js`, `import-dialog.js`, `records-dialog.js`, `discard-dialog.js`; the block's sidebar is `settings.js` and `sections-panel.js`; "Convert to plain blocks" is `convert.js`; every request is in `api.js`.
+- `src/papers/` — the Papers block; `fallback.js` is what it saves for when the plugin is gone.  `src/people-list/` is the People list's script; `src/person-screen/` is a person's own screen.
+- `tests/phpunit/`, `tests/e2e/` — the tests.  `tests/e2e/editing.spec.js` has one test per editing flow, each checked on the public page; it resets the site with `tests/e2e/fixtures/lab.php` and leaves screenshots and axe results in `artifacts/stage-2d/`.  `tests/e2e/mu-plugins/` is mounted into the test site only; it takes the plugin away the ways a host would.
 
-**The photo rule.**  A picture is ours to change or delete only if it was uploaded for that person (a mark the server alone writes on it names the person; its parent is not the proof) and nothing else is found using it.  Anything else, a picture chosen from the library included, is left byte for byte as it is.
+**The photo rule.**  A picture is ours to change or delete only if it was uploaded for that person (its owner, which the server alone writes on it, names the person; its parent is not the proof) and nothing else is found using it.  Anything else, a picture chosen from the library included, is left byte for byte as it is.
 
 **Who is shown.**  The drawing decides: a person is on the page only if they are published and a record says they may be listed (agreed in the form, or "carried" by `labmates_record_already_listed()`), and a photo only if a record names it.  The REST refusals are the friendly message, not the rule.
