@@ -1,9 +1,27 @@
 <?php
 /**
- * Copies written somewhere else (SPEC §10): a page from another site's
- * export, a restored page, a block typed by hand.  A redraw does not wipe
- * one while it names anyone the records lack; a page that was here when the
- * plugin first ran is shown to visitors as it was; and removal still wins.
+ * Copies written somewhere else (SPEC §10): a roster copy without this
+ * site's signature, from another site's export, a restored page or a block
+ * typed by hand.  The people such a copy names who are not in the records
+ * are "strangers".
+ *
+ * What this file decides: a redraw keeps a copy as it is while it names
+ * strangers (labmates_strangers_to_keep()); a page that held such a copy
+ * when the plugin first ran is shown to visitors as it was, from the
+ * first-run snapshot (labmates_first_run_copy_html()); an editor can reset
+ * a page's copy from the records; and a removal still wins, redrawing any
+ * copy that names the person removed.  It also prints the People screen's
+ * notices about these pages, and the words said once after a removal.
+ *
+ * Hooks: init (the first-run snapshot), transition_post_status and
+ * before_delete_post (removals), admin_notices and load-edit.php (the
+ * People screen).
+ *
+ * Options it owns: labmates_first_run (the snapshot), labmates_foreign
+ * (pages keeping a copy from elsewhere, with their stranger counts),
+ * labmates_adopted (pages to reset from the records at the next redraw),
+ * labmates_dropped and labmates_removed_lately (what to say after a
+ * removal).
  *
  * @package Labmates
  */
@@ -11,18 +29,29 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * The options this file keeps, for the uninstall to remove: the note made
- * at the first run, the list of pages whose copy is kept, and the pages an
- * editor said to start from the records.
+ * Option: the first-run snapshot, a map of page => block digest => how many
+ * strangers that block named when the plugin first ran here.  Not a flag.
+ */
+const LABMATES_FIRST_RUN_OPTION = 'labmates_first_run';
+
+/**
+ * Option: pages whose copies the next redraw resets from the records,
+ * whoever they name.  Stored as "adopted".
+ */
+const LABMATES_RESET_PAGES_OPTION = 'labmates_adopted';
+
+/**
+ * The options this file keeps, for the uninstall to remove.
  *
  * @return string[]
  */
 function labmates_elsewhere_options() {
-	return array( 'labmates_first_run', 'labmates_foreign', 'labmates_adopted', 'labmates_dropped', 'labmates_removed_lately' );
+	return array( LABMATES_FIRST_RUN_OPTION, 'labmates_foreign', LABMATES_RESET_PAGES_OPTION, 'labmates_dropped', 'labmates_removed_lately' );
 }
 
 /**
- * This site's mark, on every copy it writes.  Not a secret, and nothing
+ * This site's signature, on every copy it writes, in the copy's
+ * data-labmates-site attribute.  Not a secret, and nothing
  * rests on it: a forged one gets a copy redrawn like any other, and one left
  * off gets a copy kept and offered.  Made from the stored address (not
  * home_url(), which a language plugin may change per request) and the
@@ -32,7 +61,7 @@ function labmates_elsewhere_options() {
  *
  * @return string
  */
-function labmates_site_mark() {
+function labmates_site_signature() {
 	return substr( hash_hmac( 'sha256', (string) get_option( 'home' ), wp_salt( 'auth' ) ), 0, 16 );
 }
 
@@ -76,21 +105,22 @@ function labmates_record_removal( $person ) {
 }
 
 /**
- * How many people a copy names whom the records lack (labmates_copy_known()),
- * when it is to be kept as it is; 0 when it is to be redrawn.  Redrawn: one
- * with this site's mark, one naming nobody, one an editor said to start
- * from the records, and one naming someone just removed (SPEC §9).
+ * How many strangers a copy names (people not in labmates_known_people()),
+ * when the copy is to be kept as it is; 0 when it is to be redrawn.
+ * Redrawn: one with this site's signature, one naming nobody, one on a page
+ * an editor reset from the records ($force), and one naming someone just
+ * removed (SPEC §9).
  *
  * @param string $inner A block's copy.
  * @param bool   $force Redraw whatever it holds.
  * @return int
  */
-function labmates_copy_keep( $inner, $force = false ) {
-	if ( $force || str_contains( $inner, ' data-labmates-site="' . labmates_site_mark() . '"' ) || ! str_contains( $inner, 'data-labmates-person' ) ) {
+function labmates_strangers_to_keep( $inner, $force = false ) {
+	if ( $force || str_contains( $inner, ' data-labmates-site="' . labmates_site_signature() . '"' ) || ! str_contains( $inner, 'data-labmates-person' ) ) {
 		return 0;
 	}
 	$removed = labmates_removals_awaiting_redraw();
-	$known   = labmates_copy_known();
+	$known   = labmates_known_people();
 	$lack    = 0;
 	$gone    = false;
 	foreach ( labmates_read_copy( $inner )['people'] as $found ) {
@@ -102,7 +132,7 @@ function labmates_copy_keep( $inner, $force = false ) {
 		$lack += '' !== $name && ! isset( $known[ $found['slug'] . "\n" . $name ] ) ? 1 : 0;
 	}
 	if ( $gone ) {
-		labmates_lost( $lack ); // Removal wins, and what it cost is said (labmates_after_removal_words()).
+		labmates_add_dropped_count( $lack ); // Removal wins, and what it cost is said (labmates_after_removal_words()).
 		return 0;
 	}
 	return $lack;
@@ -130,32 +160,34 @@ function labmates_copy_digests( $content ) {
 }
 
 /**
- * The note, made once, on the plugin's first run here and before anything
- * in that request can redraw: each page then holding a copy written
- * elsewhere that names people the records lack, with its digest and how many.
- * Not a first run: the note is there already (switched off and on again), or
- * sections were seeded by a run from before the note existed.
+ * The first-run snapshot, taken once, on the plugin's first run here and
+ * before anything in that request can redraw: each page then holding a copy
+ * written elsewhere that names strangers, with each such block's digest and
+ * how many it names.  Not a first run: the snapshot is there already
+ * (switched off and on again), or sections were seeded by a run from before
+ * the snapshot existed.
  */
-function labmates_note_first_run() {
-	if ( false !== get_option( 'labmates_first_run' ) ) {
+function labmates_take_first_run_snapshot() {
+	if ( false !== get_option( LABMATES_FIRST_RUN_OPTION ) ) {
 		return;
 	}
-	$note = array();
+	$snapshot = array();
 	foreach ( get_option( 'labmates_sections_seeded' ) ? array() : labmates_roster_rows() as $row ) {
 		$kept = array();
 		if ( 'revision' !== $row->post_type && labmates_takes_copy( $row->post_type ) ) {
 			labmates_put_copies( $row->post_content, false, false, $kept );
 		}
-		$note += $kept ? array( (int) $row->ID => $kept ) : array();
+		$snapshot += $kept ? array( (int) $row->ID => $kept ) : array();
 	}
-	add_option( 'labmates_first_run', $note, '', true );
+	add_option( LABMATES_FIRST_RUN_OPTION, $snapshot, '', true );
 }
 
 /**
- * For a visitor: a page on the note whose copy is still the one noted is
- * shown as it was, then this site's own line for asking to be removed (the
- * copy's own may point at the other site).  Nothing is parsed: the note, and
- * one digest.  Not while a removal is still awaiting its redraw.
+ * For a visitor: a page in the first-run snapshot whose copy still has the
+ * digest taken then is shown as it was, then this site's own line for
+ * asking to be removed (the copy's own may point at the other site).
+ * Nothing is parsed: the snapshot, and one digest.  Not while a removal is
+ * still awaiting its redraw.
  *
  * Printed as WordPress prints a static block's content, untouched: it is the
  * page's own stored content, which passed WordPress's filtering for whoever
@@ -166,10 +198,10 @@ function labmates_note_first_run() {
  * @param array  $attributes Block attributes.
  * @return string The page as it was, or '' for the live roster.
  */
-function labmates_as_was( $content, $attributes ) {
-	$note = get_option( 'labmates_first_run' );
-	$page = (int) get_the_ID();
-	if ( empty( $note[ $page ] ) || ! isset( $note[ $page ][ hash( 'sha256', $content ) ] ) || labmates_removals_awaiting_redraw() ) {
+function labmates_first_run_copy_html( $content, $attributes ) {
+	$snapshot = get_option( LABMATES_FIRST_RUN_OPTION );
+	$page     = (int) get_the_ID();
+	if ( empty( $snapshot[ $page ] ) || ! isset( $snapshot[ $page ][ hash( 'sha256', $content ) ] ) || labmates_removals_awaiting_redraw() ) {
 		return '';
 	}
 	$removal = labmates_removal_page( $attributes );
@@ -177,65 +209,67 @@ function labmates_as_was( $content, $attributes ) {
 }
 
 /**
- * How many people a page shows visitors that this site has no record of.
+ * How many strangers a page shows visitors from its first-run snapshot: 0
+ * once its copy has changed, or while a removal awaits its redraw.
  *
  * @param int $page The page.
  * @return int
  */
-function labmates_as_was_count( $page ) {
-	$noted = get_option( 'labmates_first_run' )[ $page ] ?? array();
+function labmates_first_run_stranger_count( $page ) {
+	$noted = get_option( LABMATES_FIRST_RUN_OPTION )[ $page ] ?? array();
 	return $noted && ! labmates_removals_awaiting_redraw() ? array_sum( array_intersect_key( $noted, labmates_copy_digests( (string) get_post_field( 'post_content', $page, 'raw' ) ) ) ) : 0;
 }
 
 /**
- * Starts a page's copy from the records: the next redraw (now) replaces
- * every copy in it, whoever it names.
+ * Resets a page's copy from the records: redraws now, replacing every copy
+ * in the page, whoever it names.
  *
  * @param int $page The page.
  */
-function labmates_adopt( $page ) {
-	update_option( 'labmates_adopted', array( $page => 1 ) + (array) get_option( 'labmates_adopted', array() ), false );
+function labmates_reset_copy_from_records( $page ) {
+	update_option( LABMATES_RESET_PAGES_OPTION, array( $page => 1 ) + (array) get_option( LABMATES_RESET_PAGES_OPTION, array() ), false );
 	labmates_redraw_copies();
 }
 
 /**
- * After a redraw: which pages keep a copy from elsewhere, and how many people
- * each names whom the records lack (kept for the People screen, which reads
- * no page); the note, without a page whose copy is no longer the one noted;
- * and the pages started from the records, done with.
+ * After a redraw, saves what the People screen needs, so it reads no page:
+ * which pages keep a copy from elsewhere, and how many strangers each
+ * names; the first-run snapshot, without a page whose copy has changed
+ * since; and the reset pages, less those now written.
  *
  * @param array $kept    Page => [ digest => how many ].
  * @param array $content Page => its content now.
  * @param array $done    Pages written cleanly.
  */
 function labmates_after_redraw( $kept, $content, $done ) {
-	$keep  = static fn( $name, $value, $autoload ) => get_option( $name ) === $value || update_option( $name, $value, $autoload );
-	$note  = array();
-	$found = array_map( 'array_sum', array_filter( $kept ) );
-	foreach ( (array) get_option( 'labmates_first_run', array() ) as $page => $noted ) {
-		$still = isset( $content[ $page ] ) ? array_intersect_key( $noted, labmates_copy_digests( $content[ $page ] ) ) : array();
-		$note += $still ? array( $page => $still ) : array();
+	$save_if_changed = static fn( $name, $value, $autoload ) => get_option( $name ) === $value || update_option( $name, $value, $autoload );
+	$snapshot        = array();
+	$found           = array_map( 'array_sum', array_filter( $kept ) );
+	foreach ( (array) get_option( LABMATES_FIRST_RUN_OPTION, array() ) as $page => $noted ) {
+		$still     = isset( $content[ $page ] ) ? array_intersect_key( $noted, labmates_copy_digests( $content[ $page ] ) ) : array();
+		$snapshot += $still ? array( $page => $still ) : array();
 	}
 	ksort( $found );
-	$keep( 'labmates_foreign', $found, false );
-	$keep( 'labmates_first_run', $note, true );
-	$keep( 'labmates_adopted', array_diff_key( (array) get_option( 'labmates_adopted', array() ), $done ), false );
+	$save_if_changed( 'labmates_foreign', $found, false );
+	$save_if_changed( LABMATES_FIRST_RUN_OPTION, $snapshot, true );
+	$save_if_changed( LABMATES_RESET_PAGES_OPTION, array_diff_key( (array) get_option( LABMATES_RESET_PAGES_OPTION, array() ), $done ), false );
 }
 
 /**
  * The People screen's two lists: pages shown to visitors as they were, and
  * every other page keeping a copy from elsewhere.  From what the redraw
- * keeps; only the pages on the note are opened, to check their digests.
+ * saved; only the pages in the first-run snapshot are opened, to check
+ * their digests.
  *
  * @return array{shown:array<int,int>,named:array<int,int>}
  */
 function labmates_elsewhere_lists() {
 	$shown   = array();
 	$foreign = (array) get_option( 'labmates_foreign', array() );
-	foreach ( array_keys( (array) get_option( 'labmates_first_run', array() ) ) as $page ) {
-		$count = 'trash' === get_post_status( $page ) ? 0 : labmates_as_was_count( $page );
-		// How many it names whom the records lack now, as the last redraw
-		// counted them; the note's own count is from the first run.
+	foreach ( array_keys( (array) get_option( LABMATES_FIRST_RUN_OPTION, array() ) ) as $page ) {
+		$count = 'trash' === get_post_status( $page ) ? 0 : labmates_first_run_stranger_count( $page );
+		// How many strangers it names now, as the last redraw counted them;
+		// the snapshot's own count is from the first run.
 		$shown += $count ? array( $page => empty( $foreign[ $page ] ) ? $count : (int) $foreign[ $page ] ) : array();
 	}
 	$named = array_diff_key( $foreign, $shown );
@@ -282,22 +316,42 @@ function labmates_elsewhere_search_words() {
 }
 
 /**
- * How many people the records lack were dropped from copies since last
- * asked, because a removal won; asking empties the count.  The redraw asks
- * after each page, which is how a count gets its page.
+ * Where the count of strangers dropped from copies is kept, between
+ * labmates_add_dropped_count() and labmates_take_dropped_count().  Memory
+ * only.
  *
- * @param int|null $add People just dropped, or null to ask.
+ * @return int The count, by reference.
+ */
+function &labmates_dropped_count_store() {
+	static $count = 0;
+	return $count;
+}
+
+/**
+ * Adds to the count of strangers dropped from a copy because a removal
+ * won (labmates_strangers_to_keep()).
+ *
+ * @param int $add People just dropped.
+ * @return int The count now.
+ */
+function labmates_add_dropped_count( $add ) {
+	$count  = &labmates_dropped_count_store();
+	$count += (int) $add;
+	return $count;
+}
+
+/**
+ * The count of strangers dropped since it was last taken, which empties
+ * it.  The redraw takes it after each page, which is how a count gets its
+ * page.
+ *
  * @return int
  */
-function labmates_lost( $add = null ) {
-	static $lost = 0;
-	if ( null !== $add ) {
-		$lost += (int) $add;
-		return $lost;
-	}
-	$was  = $lost;
-	$lost = 0;
-	return $was;
+function labmates_take_dropped_count() {
+	$count = &labmates_dropped_count_store();
+	$taken = $count;
+	$count = 0;
+	return $taken;
 }
 
 /**
@@ -325,11 +379,11 @@ function labmates_after_removal_words() {
 }
 
 /**
- * Hooks the first run's note, removals, and the People screen's lists.
+ * Hooks the first-run snapshot, removals, and the People screen's lists.
  */
 function labmates_watch_elsewhere() {
 	// After the model (10), before the sections are seeded (20).
-	add_action( 'init', 'labmates_note_first_run', 19 );
+	add_action( 'init', 'labmates_take_first_run_snapshot', 19 );
 	add_action(
 		'transition_post_status',
 		static function ( $now, $was, $post ) {

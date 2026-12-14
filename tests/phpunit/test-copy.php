@@ -83,7 +83,7 @@ class Test_Labmates_Copy extends Labmates_TestCase {
 		$page    = $this->page();
 		$content = $this->stored( $page );
 
-		$this->assertStringStartsWith( "<!-- wp:paragraph -->\n<p>Our group.</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:labmates/roster -->\n<div class=\"wp-block-labmates-roster\" data-labmates-copy=\"1\" data-labmates-site=\"" . labmates_site_mark() . '">', $content );
+		$this->assertStringStartsWith( "<!-- wp:paragraph -->\n<p>Our group.</p>\n<!-- /wp:paragraph -->\n\n<!-- wp:labmates/roster -->\n<div class=\"wp-block-labmates-roster\" data-labmates-copy=\"1\" data-labmates-site=\"" . labmates_site_signature() . '">', $content );
 		$this->assertStringEndsWith( "</div>\n<!-- /wp:labmates/roster -->", $content );
 		foreach ( array( 'Ada Testperson', 'Bea Notreal', 'Zed Madeup', 'Cy Formerly', 'Di Gonebefore', 'Professor &amp; group lead' ) as $shown ) {
 			$this->assertStringContainsString( $shown, $content );

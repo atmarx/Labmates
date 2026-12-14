@@ -609,7 +609,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 				</Notice>
 			) }
 			{ html === null && ! problem && <Spinner /> }
-			{ layout && layout.asWas > 0 && (
+			{ layout && layout.firstRunStrangers > 0 && (
 				<p className="labmates-edit-as-was">
 					<strong>
 						{ sprintf(
@@ -617,10 +617,10 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 							_n(
 								'Visitors see this page as it was before Labmates arrived.  It shows %d person who is not in your records.',
 								'Visitors see this page as it was before Labmates arrived.  It shows %d people who are not in your records.',
-								layout.asWas,
+								layout.firstRunStrangers,
 								'labmates'
 							),
-							layout.asWas
+							layout.firstRunStrangers
 						) }
 					</strong>{ ' ' }
 					{ __(
@@ -629,55 +629,64 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 					) }
 				</p>
 			) }
-			{ layout && ( layout.fromPage > 0 || layout.strangers > 0 ) && (
-				<div className="labmates-edit-found">
-					<p>
-						<em>
-							{ sprintf(
-								/* translators: %d: how many people this page names who are not in the records. */
-								_n(
-									'Found %d person on this page who is not in your records.',
-									'Found %d people on this page who are not in your records.',
-									layout.strangers || layout.fromPage,
-									'labmates'
-								),
-								layout.strangers || layout.fromPage
+			{ /* keptStrangers counts everyone the page names who is not in
+			the records; copyCandidates leaves out anyone brought in before.
+			So the first is the truer count, when there is one. */ }
+			{ layout &&
+				( layout.copyCandidates > 0 || layout.keptStrangers > 0 ) && (
+					<div className="labmates-edit-found">
+						<p>
+							<em>
+								{ sprintf(
+									/* translators: %d: how many people this page names who are not in the records. */
+									_n(
+										'Found %d person on this page who is not in your records.',
+										'Found %d people on this page who are not in your records.',
+										layout.keptStrangers ||
+											layout.copyCandidates,
+										'labmates'
+									),
+									layout.keptStrangers ||
+										layout.copyCandidates
+								) }
+							</em>{ ' ' }
+							{ layout.copyCandidates > 0 && (
+								<Button
+									__next40pxDefaultSize
+									variant="secondary"
+									isBusy={ busy }
+									disabled={ busy }
+									data-labmates-from-page
+									onClick={ () => bringIn( postId ) }
+								>
+									{ __( 'Bring them in', 'labmates' ) }
+								</Button>
+							) }{ ' ' }
+							{ layout.keptStrangers > 0 && (
+								<Button
+									__next40pxDefaultSize
+									variant="tertiary"
+									disabled={ busy }
+									data-labmates-records
+									onClick={ () =>
+										setDialog( { kind: 'records' } )
+									}
+								>
+									{ __(
+										'Use your records instead',
+										'labmates'
+									) }
+								</Button>
 							) }
-						</em>{ ' ' }
-						{ layout.fromPage > 0 && (
-							<Button
-								__next40pxDefaultSize
-								variant="secondary"
-								isBusy={ busy }
-								disabled={ busy }
-								data-labmates-from-page
-								onClick={ () => bringIn( postId ) }
-							>
-								{ __( 'Bring them in', 'labmates' ) }
-							</Button>
-						) }{ ' ' }
-						{ layout.strangers > 0 && (
-							<Button
-								__next40pxDefaultSize
-								variant="tertiary"
-								disabled={ busy }
-								data-labmates-records
-								onClick={ () =>
-									setDialog( { kind: 'records' } )
-								}
-							>
-								{ __( 'Use your records instead', 'labmates' ) }
-							</Button>
-						) }
-					</p>
-					<p className="labmates-edit-found__how">
-						{ __(
-							'To take one of them off this page: bring them in, then delete them for good, which also takes them out of the page.  Or convert the page to plain blocks and delete the text.',
-							'labmates'
-						) }
-					</p>
-				</div>
-			) }
+						</p>
+						<p className="labmates-edit-found__how">
+							{ __(
+								'To take one of them off this page: bring them in, then delete them for good, which also takes them out of the page.  Or convert the page to plain blocks and delete the text.',
+								'labmates'
+							) }
+						</p>
+					</div>
+				) }
 			{ empty && (
 				<div className="labmates-edit-empty">
 					<p className="labmates-edit-empty__title">

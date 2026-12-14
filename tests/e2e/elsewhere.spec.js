@@ -44,7 +44,7 @@ function strangers( pageId, removal, firstRun ) {
 const stored = ( pageId ) =>
 	wp(
 		'eval',
-		`echo labmates_copy_strangers( ${ pageId } ) ? labmates_copy_strangers( ${ pageId } ) : ( str_contains( get_post( ${ pageId } )->post_content, labmates_site_mark() ) ? 'ours' : 'unmarked' );`
+		`echo labmates_page_stranger_count( ${ pageId } ) ? labmates_page_stranger_count( ${ pageId } ) : ( str_contains( get_post( ${ pageId } )->post_content, labmates_site_signature() ) ? 'ours' : 'unmarked' );`
 	)
 		.trim()
 		.split( '\n' )
@@ -88,7 +88,7 @@ test.describe( 'A copy written somewhere else', () => {
 		}
 		// The other site's copy (it names this lab's people too), not ours.
 		expect( html ).not.toContain(
-			wp( 'eval', 'echo labmates_site_mark();' )
+			wp( 'eval', 'echo labmates_site_signature();' )
 				.trim()
 				.split( '\n' )
 				.pop()

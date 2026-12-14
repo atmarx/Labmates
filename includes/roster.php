@@ -23,7 +23,10 @@ function labmates_register_block() {
 
 /**
  * The live roster.  The copy the block carries in the page is ignored here,
- * but for a page shown as it was (labmates_as_was()).
+ * except for a page shown as it was (labmates_first_run_copy_html()).
+ *
+ * In editing mode the wrapper also carries data attributes for the editor;
+ * docs/editing-api.md §1 is their contract.
  *
  * @param array  $attributes Block attributes.
  * @param string $content    The block's stored copy.
@@ -32,9 +35,9 @@ function labmates_register_block() {
 function labmates_render_roster( $attributes, $content = '' ) {
 	$options = labmates_roster_options( $attributes );
 	$editing = labmates_editing();
-	$was     = $editing ? '' : labmates_as_was( (string) $content, $attributes );
-	if ( '' !== $was ) {
-		return $was;
+	$as_was  = $editing ? '' : labmates_first_run_copy_html( (string) $content, $attributes );
+	if ( '' !== $as_was ) {
+		return $as_was;
 	}
 	if ( $editing ) {
 		$options['editing'] = true;
@@ -43,33 +46,37 @@ function labmates_render_roster( $attributes, $content = '' ) {
 	if ( '' === $inner && ! $editing ) {
 		return '';
 	}
-	$marks = '';
+	$data_attributes = '';
 	if ( $editing ) {
 		// What a removal just cost, and where else to look, said once to
 		// whoever sees it first (elsewhere.php).
 		foreach ( labmates_after_removal_words() as $words ) {
 			$inner = '<p class="labmates-after-removal" role="status">' . labmates_text( $words ) . '</p>' . $inner;
 		}
-		$needed = get_option( LABMATES_REDRAW_NEEDED_OPTION );
-		$marks  = ' data-labmates-editing="1"' . ( labmates_removal_page( $attributes ) ? '' : ' data-labmates-removal="missing"' )
+		$needed          = get_option( LABMATES_REDRAW_NEEDED_OPTION );
+		$data_attributes = ' data-labmates-editing="1"' . ( labmates_removal_page( $attributes ) ? '' : ' data-labmates-removal="missing"' )
 			. ( is_array( $needed ) && ! empty( $needed['gave_up'] ) ? ' data-labmates-redraw="gave-up"' : '' );
 		// The empty roster offers the import (design/editing.md §8).
-		$waiting = str_contains( $inner, 'data-labmates-id=' ) ? 0 : labmates_import_waiting();
-		$marks  .= $waiting ? ' data-labmates-import="' . (int) $waiting . '"' : '';
-		// The page's own copy names people not in the records (from-copy.php).
-		// How many it names, and how many a visitor sees as it was (elsewhere.php).
+		$waiting          = str_contains( $inner, 'data-labmates-id=' ) ? 0 : labmates_import_waiting();
+		$data_attributes .= $waiting ? ' data-labmates-import="' . (int) $waiting . '"' : '';
+		// Three counts of people in this page's own copy who are not in the
+		// records, which overlap.  from-page: those who could still be
+		// brought in (from-copy.php).  strangers: those named by copies the
+		// page keeps as written elsewhere (elsewhere.php).  as-was: the same
+		// count as strangers, given only while visitors see the page as it
+		// was at the first run.
 		$page   = (int) get_the_ID();
 		$counts = array(
 			'from-page' => labmates_copy_waiting( $page ),
-			'strangers' => $page ? labmates_copy_strangers( $page ) : 0,
-			// Counted now, not as noted at the first run: some may since be in the records.
-			'as-was'    => $page && labmates_as_was_count( $page ) ? labmates_copy_strangers( $page ) : 0,
+			'strangers' => $page ? labmates_page_stranger_count( $page ) : 0,
+			// Counted now, not as in the snapshot: some may since be in the records.
+			'as-was'    => $page && labmates_first_run_stranger_count( $page ) ? labmates_page_stranger_count( $page ) : 0,
 		);
 		foreach ( array_filter( $counts ) as $key => $count ) {
-			$marks .= ' data-labmates-' . $key . '="' . (int) $count . '"';
+			$data_attributes .= ' data-labmates-' . $key . '="' . (int) $count . '"';
 		}
 	}
-	return '<div ' . get_block_wrapper_attributes( array( 'class' => labmates_option_classes( $options ) ) ) . $marks . '>' . $inner . '</div>';
+	return '<div ' . get_block_wrapper_attributes( array( 'class' => labmates_option_classes( $options ) ) ) . $data_attributes . '>' . $inner . '</div>';
 }
 
 /**

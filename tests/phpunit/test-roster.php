@@ -79,7 +79,7 @@ class Test_Labmates_Roster extends Labmates_TestCase {
 		$this->assertStringNotContainsString( '<script', $html );
 		$this->assertMatchesRegularExpression( '~<div class="wp-block-labmates-roster">~', $html );
 		$copy = $this->stored( $this->page( '<!-- wp:labmates/roster ' . wp_json_encode( $bad ) . ' /-->' ) );
-		$this->assertStringContainsString( '<div class="wp-block-labmates-roster" data-labmates-copy="1" data-labmates-site="' . labmates_site_mark() . '">', $copy );
+		$this->assertStringContainsString( '<div class="wp-block-labmates-roster" data-labmates-copy="1" data-labmates-site="' . labmates_site_signature() . '">', $copy );
 		$this->assertStringNotContainsString( 'onload', preg_replace( '~<!--.*?-->~s', '', $copy ), 'only in the settings as typed, not in the drawing' );
 	}
 
@@ -91,7 +91,7 @@ class Test_Labmates_Roster extends Labmates_TestCase {
 		);
 		$this->assertMatchesRegularExpression( '~<div class="is-photo-circle is-size-large wp-block-labmates-roster">~', $this->live( $attributes ) );
 		$copy = $this->stored( $this->page( '<!-- wp:labmates/roster ' . wp_json_encode( $attributes ) . ' /-->' ) );
-		$this->assertStringContainsString( '<div class="wp-block-labmates-roster is-photo-circle is-size-large" data-labmates-copy="1" data-labmates-site="' . labmates_site_mark() . '">', $copy );
+		$this->assertStringContainsString( '<div class="wp-block-labmates-roster is-photo-circle is-size-large" data-labmates-copy="1" data-labmates-site="' . labmates_site_signature() . '">', $copy );
 		$this->assertMatchesRegularExpression(
 			'~class="is-photo-square is-size-small wp-block-labmates-roster~',
 			$this->live(

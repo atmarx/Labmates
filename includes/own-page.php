@@ -70,7 +70,7 @@ function labmates_flush_if_changed() {
 function labmates_activate() {
 	labmates_register_model();
 	labmates_book_sweep( time() );
-	labmates_note_first_run();
+	labmates_take_first_run_snapshot();
 	delete_option( 'labmates_rewrite' );
 	labmates_flush_if_changed();
 }

@@ -13,8 +13,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * What the copies in a page hold: every roster block's, read together.
- * Only inside our own block; marks typed anywhere else in the page are not
- * read.  A page whose roster was converted to plain blocks holds none.
+ * Only inside our own block; data-labmates-* attributes typed anywhere else
+ * in the page are not read.  A page whose roster was converted to plain blocks holds none.
  *
  * @param int $page The page.
  * @return array From labmates_read_copy().
@@ -33,19 +33,20 @@ function labmates_page_copy( $page ) {
 
 /**
  * Who in this site's records a copy may name (rule A): a person with the
- * copy's mark (their address, as the copy holds it) and the same name, in
- * any status, the bin included.  The mark alone proves nothing: on the site
+ * slug the copy gives (data-labmates-person) and the same name, in any
+ * status, the bin included.  The slug alone proves nothing: on the site
  * that wrote the copy it was someone else's, perhaps.  Nobody here is ever
- * changed because a copy named them.
+ * changed because a copy named them.  Anyone a copy names who is not here
+ * is a "stranger".
  *
- * @return array<string,true> "mark\nname" => true.
+ * @return array<string,true> "slug\nname" => true.
  */
-function labmates_copy_known() {
+function labmates_known_people() {
 	$known = array();
 	foreach ( get_posts( array( 'post_type' => 'labmates_person', 'post_status' => array_keys( get_post_stati() ), 'posts_per_page' => -1 ) ) as $person ) { // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing
-		$mark = preg_replace( '/__trashed$/', '', $person->post_name ); // The bin renames them.
-		if ( '' !== $mark ) {
-			$known[ $mark . "\n" . labmates_import_text( $person->post_title, 200 ) ] = true;
+		$slug = preg_replace( '/__trashed$/', '', $person->post_name ); // The bin renames them.
+		if ( '' !== $slug ) {
+			$known[ $slug . "\n" . labmates_import_text( $person->post_title, 200 ) ] = true;
 		}
 	}
 	return $known;
@@ -61,12 +62,12 @@ function labmates_copy_known() {
  */
 function labmates_copy_pending( $memory, $page ) {
 	$read     = labmates_page_copy( $page );
-	$known    = labmates_copy_known();
+	$known    = labmates_known_people();
 	$sections = array_column( $read['sections'], 'name', 'slug' );
 	$waiting  = array();
 	$skipped  = array();
 	$names    = array();
-	// A section is named by its heading; one not drawn (only alumni in it) by its mark, if one here has it.
+	// A section is named by its heading; one not drawn (only alumni in it) by its slug, if one here has it.
 	$here = static fn( $slug ) => '' !== $slug && get_term_by( 'slug', $slug, 'labmates_section' ) ? get_term_by( 'slug', $slug, 'labmates_section' )->name : '';
 	foreach ( $read['people'] as $i => $found ) {
 		$fields = $found['fields'];
@@ -118,13 +119,13 @@ function labmates_copy_pending( $memory, $page ) {
 }
 
 /**
- * How many people the copies a page keeps as written elsewhere name whom
- * the records lack (labmates_copy_keep()).
+ * How many strangers are named by the copies a page keeps as written
+ * elsewhere (labmates_strangers_to_keep()).
  *
  * @param int $page The page.
  * @return int
  */
-function labmates_copy_strangers( $page ) {
+function labmates_page_stranger_count( $page ) {
 	$kept = array();
 	labmates_put_copies( (string) get_post_field( 'post_content', $page, 'raw' ), false, false, $kept );
 	return array_sum( $kept );

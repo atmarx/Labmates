@@ -145,7 +145,7 @@ function labmates_import( $args = array() ) {
 	}
 	if ( $page && ! empty( $args['records'] ) ) {
 		if ( ! $dry ) {
-			labmates_adopt( $page );
+			labmates_reset_copy_from_records( $page );
 		}
 		return compact( 'dry', 'page' ) + array( 'records' => true );
 	}
@@ -219,7 +219,7 @@ function labmates_import( $args = array() ) {
 		}
 	}
 	if ( $page && ! $dry && ! $list['more'] && ! $list['partial'] && ! in_array( 'unsaved', array_column( $list['skipped'], 'why' ), true ) ) {
-		labmates_adopt( $page ); // Brought in whole, none left waiting.
+		labmates_reset_copy_from_records( $page ); // Brought in whole, none left waiting.
 	}
 	$list['words'] = labmates_import_words( $list );
 	return $list;

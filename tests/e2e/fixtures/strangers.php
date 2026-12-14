@@ -9,7 +9,7 @@
  * copy carries another site's mark, not this one's.
  *
  * With a removal page, the block names it.  With "first-run", the page is
- * put on the note the plugin's first run makes (labmates_note_first_run()),
+ * put on the note the plugin's first run makes (labmates_take_first_run_snapshot()),
  * as if it had been in the site before the plugin first ran here.
  *
  * Run: wp eval-file tests/e2e/fixtures/strangers.php <page> [layout] [removal page] [first-run]
@@ -62,7 +62,7 @@ update_post_meta( $labmates_ids[0], 'labmates_photo_ok', $labmates_photo );
 $labmates_attrs = array( 'layout' => $labmates_layout ) + ( empty( $args[2] ) ? array() : array( 'removalPage' => (int) $args[2] ) );
 $labmates_block = '<!-- wp:labmates/roster ' . wp_json_encode( $labmates_attrs ) . ' -->';
 // Another site's mark, and its own line for asking to be removed.
-$labmates_copy = str_replace( labmates_site_mark(), 'e15e0e15e0e15e0e', labmates_draw_copy( array( 'layout' => $labmates_layout ) ) );
+$labmates_copy = str_replace( labmates_site_signature(), 'e15e0e15e0e15e0e', labmates_draw_copy( array( 'layout' => $labmates_layout ) ) );
 $labmates_copy = substr( $labmates_copy, 0, -6 ) . '<p class="labmates-removal">To be removed from this page, <a href="https://elsewhere.example/contact/">ask here</a>.</p>' . "\n</div>";
 foreach ( $labmates_ids as $labmates_id ) {
 	wp_delete_post( $labmates_id, true );

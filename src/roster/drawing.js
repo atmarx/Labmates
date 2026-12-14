@@ -34,9 +34,24 @@ import { __ } from '@wordpress/i18n';
  */
 
 /**
+ * @typedef {Object} Drawing
+ * @property {Element|null} root              The drawing's wrapper.
+ * @property {boolean}      editing           An editing drawing; false when the user may not manage people.
+ * @property {Person[]}     people            Everyone drawn, in order.
+ * @property {Section[]}    sections          Each section with a term, in order.
+ * @property {Object|null}  alumniPhotos      {count, host}: alumni with photos a list does not show, and where the line about them goes.
+ * @property {boolean}      removalMissing    The block names no page for asking to be removed.
+ * @property {boolean}      gaveUp            A redraw gave up after three tries.
+ * @property {number}       toImport          People Team Members could still bring in; on an empty roster only.
+ * @property {number}       copyCandidates    People in this page's copy, not in the records, who could still be brought in.
+ * @property {number}       keptStrangers     People not in the records named by copies this page keeps as written elsewhere.
+ * @property {number}       firstRunStrangers The same count, given only while visitors see the page as it was at the first run.
+ */
+
+/**
  * @param {string}   html     The drawing.
  * @param {Document} document The canvas's document.
- * @return {{root: Element|null, editing: boolean, people: Person[], sections: Section[], removalMissing: boolean, gaveUp: boolean, toImport: number}} What it holds.
+ * @return {Drawing} What it holds.
  */
 export function readDrawing( html, document ) {
 	const template = document.createElement( 'template' );
@@ -51,9 +66,13 @@ export function readDrawing( html, document ) {
 			editing: false,
 			people: [],
 			sections: [],
+			alumniPhotos: null,
 			removalMissing: false,
 			gaveUp: false,
 			toImport: 0,
+			copyCandidates: 0,
+			keptStrangers: 0,
+			firstRunStrangers: 0,
 		};
 	}
 
@@ -151,18 +170,14 @@ export function readDrawing( html, document ) {
 		removalMissing:
 			root.getAttribute( 'data-labmates-removal' ) === 'missing',
 		gaveUp: root.getAttribute( 'data-labmates-redraw' ) === 'gave-up',
-		// How many people the import would bring in; on an empty roster only.
 		toImport:
 			parseInt( root.getAttribute( 'data-labmates-import' ), 10 ) || 0,
-		// How many people the page's own copy names who are not in the
-		// records; whether or not the roster is empty.
-		fromPage:
+		copyCandidates:
 			parseInt( root.getAttribute( 'data-labmates-from-page' ), 10 ) || 0,
-		// How many of them a copy written elsewhere names and is kept for;
-		// and how many visitors see, the page shown as it was.
-		strangers:
+		keptStrangers:
 			parseInt( root.getAttribute( 'data-labmates-strangers' ), 10 ) || 0,
-		asWas: parseInt( root.getAttribute( 'data-labmates-as-was' ), 10 ) || 0,
+		firstRunStrangers:
+			parseInt( root.getAttribute( 'data-labmates-as-was' ), 10 ) || 0,
 	};
 }
 

@@ -83,7 +83,7 @@ class Test_Elsewhere extends Labmates_TestCase {
 	private function first_run() {
 		delete_option( 'labmates_first_run' );
 		delete_option( 'labmates_sections_seeded' );
-		labmates_note_first_run();
+		labmates_take_first_run_snapshot();
 		labmates_seed_sections();
 	}
 
@@ -216,7 +216,7 @@ class Test_Elsewhere extends Labmates_TestCase {
 	public function test_1_the_mark() {
 		$this->person( 'Ada Testperson', 'staff' );
 		$page = $this->page();
-		$mark = labmates_site_mark();
+		$mark = labmates_site_signature();
 		$this->assertMatchesRegularExpression( '/^[0-9a-f]{16}$/', $mark );
 		$this->assertStringContainsString( 'data-labmates-site="' . $mark . '"', $this->copy_in( $page ) );
 		$this->assertStringContainsString( 'data-labmates-site="' . $mark . '"', labmates_draw_copy( array() ) );
@@ -227,16 +227,16 @@ class Test_Elsewhere extends Labmates_TestCase {
 
 		$ours = $this->copy_in( $page );
 		add_filter( 'option_home', static fn() => 'https://moved.example', 99 ); // Over the test site's constant.
-		$this->assertNotSame( $mark, labmates_site_mark() );
-		$this->assertSame( 0, labmates_copy_keep( $ours ), 'read as from elsewhere, it names nobody the records lack' );
+		$this->assertNotSame( $mark, labmates_site_signature() );
+		$this->assertSame( 0, labmates_strangers_to_keep( $ours ), 'read as from elsewhere, it names nobody the records lack' );
 		labmates_queue_redraw();
-		$this->assertStringContainsString( 'data-labmates-site="' . labmates_site_mark() . '"', $this->copy_in( $page ), 'ours again' );
+		$this->assertStringContainsString( 'data-labmates-site="' . labmates_site_signature() . '"', $this->copy_in( $page ), 'ours again' );
 
-		$moved = labmates_site_mark();
+		$moved = labmates_site_signature();
 		add_filter( 'salt', static fn( $salt ) => 'changed' . $salt );
-		$this->assertNotSame( $moved, labmates_site_mark() );
+		$this->assertNotSame( $moved, labmates_site_signature() );
 		labmates_queue_redraw();
-		$this->assertStringContainsString( 'data-labmates-site="' . labmates_site_mark() . '"', $this->copy_in( $page ) );
+		$this->assertStringContainsString( 'data-labmates-site="' . labmates_site_signature() . '"', $this->copy_in( $page ) );
 	}
 
 	/**
@@ -246,7 +246,7 @@ class Test_Elsewhere extends Labmates_TestCase {
 		$this->person( 'Ada Testperson', 'staff' );
 		$page = $this->holding( $this->elsewhere( array( 'Ada Testperson' ) ) );
 		labmates_queue_redraw();
-		$this->assertStringContainsString( 'data-labmates-site="' . labmates_site_mark() . '"', $this->copy_in( $page ) );
+		$this->assertStringContainsString( 'data-labmates-site="' . labmates_site_signature() . '"', $this->copy_in( $page ) );
 		$this->person( 'Bo Testperson', 'staff' );
 		$this->assertStringContainsString( 'Bo Testperson', $this->copy_in( $page ), 'redrawn like any other' );
 	}
@@ -270,7 +270,7 @@ class Test_Elsewhere extends Labmates_TestCase {
 		labmates_import( array( 'page' => $other ) );
 		$copy = $this->copy_in( $other );
 		$this->assertStringNotContainsString( 'Wen Example', $copy );
-		$this->assertStringContainsString( 'data-labmates-site="' . labmates_site_mark() . '"', $copy );
+		$this->assertStringContainsString( 'data-labmates-site="' . labmates_site_signature() . '"', $copy );
 		$this->assertFalse( isset( get_option( 'labmates_adopted' )[ $other ] ), 'done with' );
 
 		$this->person( 'Bo Testperson', 'staff' );
@@ -295,7 +295,7 @@ class Test_Elsewhere extends Labmates_TestCase {
 		$copy = $this->copy_in( $page );
 		$this->assertStringNotContainsString( 'Uma Example', $copy );
 		$this->assertStringContainsString( 'Ada Testperson', $copy );
-		$this->assertStringContainsString( 'data-labmates-site="' . labmates_site_mark() . '"', $copy );
+		$this->assertStringContainsString( 'data-labmates-site="' . labmates_site_signature() . '"', $copy );
 		$this->assertSame(
 			array(),
 			get_posts(
@@ -481,16 +481,16 @@ class Test_Elsewhere extends Labmates_TestCase {
 	 * hook comes before the seeding's.
 	 */
 	public function test_5_what_a_first_run_is() {
-		$this->assertLessThan( has_action( 'init', 'labmates_seed_sections' ), has_action( 'init', 'labmates_note_first_run' ) );
+		$this->assertLessThan( has_action( 'init', 'labmates_seed_sections' ), has_action( 'init', 'labmates_take_first_run_snapshot' ) );
 
 		$page = $this->holding( $this->elsewhere( array( 'Uma Example' ) ) );
 		labmates_deactivate();
 		labmates_activate();
-		labmates_note_first_run();
+		labmates_take_first_run_snapshot();
 		$this->assertSame( array(), get_option( 'labmates_first_run' ), 'off and on again: nothing new' );
 
 		delete_option( 'labmates_first_run' );
-		labmates_note_first_run();
+		labmates_take_first_run_snapshot();
 		$this->assertSame( array(), get_option( 'labmates_first_run' ), 'a site the plugin ran on before this note existed' );
 
 		delete_option( 'labmates_first_run' );

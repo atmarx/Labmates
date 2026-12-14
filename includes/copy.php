@@ -38,7 +38,7 @@ function labmates_draw_copy( $attributes ) {
 	$options         = labmates_roster_options( $attributes );
 	$options['copy'] = true;
 	$classes         = trim( 'wp-block-labmates-roster ' . labmates_option_classes( $options ) );
-	return '<div class="' . esc_attr( $classes ) . '" data-labmates-copy="1" data-labmates-site="' . esc_attr( labmates_site_mark() ) . '">' . "\n" . labmates_draw_roster( $options, $attributes ) . '</div>';
+	return '<div class="' . esc_attr( $classes ) . '" data-labmates-copy="1" data-labmates-site="' . esc_attr( labmates_site_signature() ) . '">' . "\n" . labmates_draw_roster( $options, $attributes ) . '</div>';
 }
 
 /**
@@ -53,14 +53,15 @@ function labmates_draw_copy( $attributes ) {
  * The opening pattern is WordPress's own block-delimiter grammar, narrowed to
  * this block.  The block has no inner blocks, so its closer is the next one.
  *
- * A copy written elsewhere that names people the records lack is left as it
- * is (labmates_copy_keep()), and said in $kept.
+ * A copy written elsewhere that names strangers (people the records lack)
+ * is left as it is (labmates_strangers_to_keep()), and reported in $kept.
  *
  * @param string $content Post content.
  * @param bool   $bare    Leave the blocks without a copy.
- * @param bool   $force   Redraw copies written elsewhere too.
+ * @param bool   $force   Redraw copies written elsewhere too (a page reset
+ *                        from the records).
  * @param array  $kept    Gets each copy left as it is: digest => how many
- *                        people it names whom the records lack.
+ *                        strangers it names.
  * @return string
  */
 function labmates_put_copies( $content, $bare = false, $force = false, &$kept = array() ) {
@@ -80,7 +81,7 @@ function labmates_put_copies( $content, $bare = false, $force = false, &$kept = 
 				break; // An opener with no closer is not ours to mend.
 			}
 			$inner = substr( $content, $end, $close[0][1] - $end );
-			$keep  = $bare ? 0 : labmates_copy_keep( $inner, $force );
+			$keep  = $bare ? 0 : labmates_strangers_to_keep( $inner, $force );
 			$end   = $close[0][1] + strlen( $close[0][0] );
 			if ( $keep ) {
 				$kept[ hash( 'sha256', $inner ) ] = $keep;
@@ -154,8 +155,8 @@ function labmates_copy_on_save( $data, $postarr = array() ) {
 	}
 	$id                   = (int) ( $postarr['ID'] ?? 0 );
 	$kept                 = array();
-	$data['post_content'] = wp_slash( labmates_put_copies( wp_unslash( $data['post_content'] ), $revision, isset( get_option( 'labmates_adopted', array() )[ $id ] ), $kept ) );
-	if ( $kept || isset( get_option( 'labmates_first_run', array() )[ $id ] ) ) {
+	$data['post_content'] = wp_slash( labmates_put_copies( wp_unslash( $data['post_content'] ), $revision, isset( get_option( LABMATES_RESET_PAGES_OPTION, array() )[ $id ] ), $kept ) );
+	if ( $kept || isset( get_option( LABMATES_FIRST_RUN_OPTION, array() )[ $id ] ) ) {
 		labmates_queue_redraw();
 	}
 	return $data;
@@ -399,12 +400,12 @@ function labmates_retry_redraw_if_needed() {
  */
 function labmates_redraw_copies() {
 	global $wpdb;
-	labmates_note_first_run();
+	labmates_take_first_run_snapshot();
 	labmates_redraw_this_request( false );
-	$token   = labmates_redraw_token();
-	$rows    = labmates_roster_rows();
-	$adopted = (array) get_option( 'labmates_adopted', array() );
-	$found   = array(
+	$token = labmates_redraw_token();
+	$rows  = labmates_roster_rows();
+	$reset = (array) get_option( LABMATES_RESET_PAGES_OPTION, array() );
+	$found = array(
 		'kept'    => array(), // Page => its copies left as written elsewhere.
 		'content' => array(), // Page => its content after this redraw.
 		'written' => array(), // Page => whether it was written cleanly.
@@ -419,14 +420,14 @@ function labmates_redraw_copies() {
 		}
 		$id      = (int) $row->ID;
 		$kept    = array();
-		$content = labmates_put_copies( $row->post_content, $revision, isset( $adopted[ $id ] ), $kept );
+		$content = labmates_put_copies( $row->post_content, $revision, isset( $reset[ $id ] ), $kept );
 		$written = $content === $row->post_content
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- see above; the cache is cleaned next.
 			|| $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->posts} SET post_content = %s WHERE ID = %d AND SHA2( post_content, 256 ) = %s", $content, $id, (string) $row->digest ) );
-		$missed = $missed || ! $written;
-		$lost   = labmates_lost();
-		if ( $lost && $written && ! $revision ) {
-			update_option( 'labmates_dropped', array( $id => $lost ) + (array) get_option( 'labmates_dropped', array() ), false );
+		$missed  = $missed || ! $written;
+		$dropped = labmates_take_dropped_count();
+		if ( $dropped && $written && ! $revision ) {
+			update_option( 'labmates_dropped', array( $id => $dropped ) + (array) get_option( 'labmates_dropped', array() ), false );
 		}
 		if ( $content !== $row->post_content ) {
 			clean_post_cache( $id );
