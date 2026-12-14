@@ -1,10 +1,19 @@
 <?php
 /**
- * Finding what is held about someone (SPEC §9).  One record says it all
- * (labmates_held()); the People list's download, WordPress's exporter and
- * the eraser's messages all print from it.  People listed here are mostly
- * not users and often have no email address, so the search by name, under
- * People, is the first way; WordPress's own tools are the second.
+ * Finding what is held about someone (SPEC §9): their personal data, the
+ * record the code and the stored names call "held".  One record says it
+ * all (labmates_personal_data()); the People list's download, WordPress's
+ * exporter and the eraser's messages all print from it.  People listed
+ * here are mostly not users and often have no email address, so the search
+ * by name, under People, is the first way; WordPress's own tools are the
+ * second.
+ *
+ * Hooks: rest_api_init (the labmates_held REST field, the download),
+ * wp_privacy_personal_data_exporters and wp_privacy_personal_data_erasers,
+ * admin_notices (the Tools screens' line) and admin_init (the suggested
+ * privacy-policy text).  Fires the action labmates_held_read.
+ *
+ * Owns no options or meta: it reads what the other files store.
  *
  * @package Labmates
  */
@@ -18,7 +27,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * @return array<string,string|null>
  */
-function labmates_held_fields() {
+function labmates_personal_data_fields() {
 	return array(
 		'labmates_role'        => __( 'Role', 'labmates' ),
 		'labmates_pronouns'    => __( 'Pronouns', 'labmates' ),
@@ -42,7 +51,7 @@ function labmates_held_fields() {
  * @param mixed $user User ID.
  * @return string
  */
-function labmates_held_who( $user ) {
+function labmates_recorded_by( $user ) {
 	$user = (int) $user ? get_userdata( (int) $user ) : null;
 	if ( ! $user ) {
 		return null === $user ? __( 'nobody signed in (a command run on the server)', 'labmates' ) : __( 'someone no longer on this site', 'labmates' );
@@ -60,10 +69,10 @@ function labmates_held_who( $user ) {
  * @param string $what   What the record says, as a sentence.
  * @return string
  */
-function labmates_held_record( $id, $prefix, $what ) {
+function labmates_record_line( $id, $prefix, $what ) {
 	$date = strtotime( (string) get_post_meta( $id, $prefix . '_date', true ) );
 	/* translators: 1: what was recorded; 2: a date; 3: an editor's display name. */
-	return sprintf( __( '%1$s  Recorded %2$s by %3$s.', 'labmates' ), $what, $date ? wp_date( 'j F Y', $date ) : __( 'on an unknown date', 'labmates' ), labmates_held_who( get_post_meta( $id, $prefix . '_by', true ) ) );
+	return sprintf( __( '%1$s  Recorded %2$s by %3$s.', 'labmates' ), $what, $date ? wp_date( 'j F Y', $date ) : __( 'on an unknown date', 'labmates' ), labmates_recorded_by( get_post_meta( $id, $prefix . '_by', true ) ) );
 }
 
 /**
@@ -73,7 +82,7 @@ function labmates_held_record( $id, $prefix, $what ) {
  * @param int     $others  How many more.
  * @return string
  */
-function labmates_held_places( $used_by, $others = 0 ) {
+function labmates_places_text( $used_by, $others = 0 ) {
 	$setting = array(
 		'site_logo' => __( 'the site logo', 'labmates' ),
 		'site_icon' => __( 'the site icon', 'labmates' ),
@@ -90,7 +99,7 @@ function labmates_held_places( $used_by, $others = 0 ) {
  * @param WP_Post $person The person.
  * @return array<int,array{label:string,value:string}>
  */
-function labmates_held( $person ) {
+function labmates_personal_data( $person ) {
 	$id    = $person->ID;
 	$meta  = static fn( $key ) => get_post_meta( $id, $key, true );
 	$items = array();
@@ -101,13 +110,19 @@ function labmates_held( $person ) {
 		);
 	};
 	$yes   = static fn( $on ) => $on ? __( 'yes', 'labmates' ) : __( 'no', 'labmates' );
+	/**
+	 * Fires when someone's personal-data record is read, before it is
+	 * built.  The tests use it to count reads.
+	 *
+	 * @param WP_Post $person The person.
+	 */
 	do_action( 'labmates_held_read', $person );
 	$add( __( 'Name', 'labmates' ), $person->post_title );
-	$add( __( 'Where they stand', 'labmates' ), labmates_standing_words( $person ) );
+	$add( __( 'Where they stand', 'labmates' ), labmates_status_text( $person ) );
 	$section = labmates_section_of( $person );
 	$add( __( 'Section', 'labmates' ), $section ? $section->name : '' );
 	$add( __( 'In a sentence or two', 'labmates' ), $person->post_excerpt );
-	foreach ( array_filter( labmates_held_fields() ) as $key => $label ) {
+	foreach ( array_filter( labmates_personal_data_fields() ) as $key => $label ) {
 		$value = $meta( $key );
 		if ( 'labmates_links' === $key ) {
 			$kinds = labmates_link_kinds();
@@ -143,12 +158,12 @@ function labmates_held( $person ) {
 		'email'     => __( 'by email', 'labmates' ),
 		'writing'   => __( 'in writing', 'labmates' ),
 	);
-	$kind = labmates_listing( $id );
+	$kind = labmates_listing_basis( $id );
 	/* translators: %s: how, as "by email". */
 	$agreed = 'agreed' === $kind ? sprintf( __( 'They agreed to be listed, %s.', 'labmates' ), $ways[ $meta( 'labmates_listed_ok_how' ) ] ) : __( 'Nobody has recorded that they agreed.  They were already listed here before this plugin.', 'labmates' );
-	$add( __( 'Agreement to be listed', 'labmates' ), $kind ? labmates_held_record( $id, 'labmates_listed_ok', $agreed ) : __( 'No record.  They are not shown until there is one.', 'labmates' ) );
+	$add( __( 'Agreement to be listed', 'labmates' ), $kind ? labmates_record_line( $id, 'labmates_listed_ok', $agreed ) : __( 'No record.  They are not shown until there is one.', 'labmates' ) );
 	$photo = 'carried' === $meta( 'labmates_photo_ok_how' ) ? __( 'Their photo was already shown with them before this plugin.', 'labmates' ) : __( 'They agreed to their photo.', 'labmates' );
-	$add( __( 'Agreement to their photo', 'labmates' ), labmates_photo_agreed( $id ) ? labmates_held_record( $id, 'labmates_photo_ok', $photo ) : '' );
+	$add( __( 'Agreement to their photo', 'labmates' ), labmates_photo_agreed( $id ) ? labmates_record_line( $id, 'labmates_photo_ok', $photo ) : '' );
 
 	$from = explode( ':', (string) $meta( 'labmates_tm_from' ) );
 	if ( 3 === count( $from ) ) {
@@ -156,7 +171,7 @@ function labmates_held( $person ) {
 		/* translators: 1: a team's name; 2: a place in it, counted from 1. */
 		$add( __( 'Brought in from', 'labmates' ), sprintf( __( 'Team Members, the team “%1$s”, place %2$d', 'labmates' ), $team ? $team->post_title : __( 'no longer there', 'labmates' ), (int) $from[1] ) );
 		$still = labmates_team_members_still_listed( $person );
-		$where = labmates_held_places( $still['used_by'], $still['others'] );
+		$where = labmates_places_text( $still['used_by'], $still['others'] );
 		/* translators: %s: pages, as "About us". */
 		$add( __( 'Still in Team Members', 'labmates' ), $still['still'] ? ( $where ? sprintf( __( 'yes, on %s.', 'labmates' ), str_replace( array( '“', '”' ), '', $where ) ) : __( 'yes.', 'labmates' ) ) . '  ' . __( 'This plugin does not hold or change that entry.', 'labmates' ) : __( 'no', 'labmates' ) );
 	}
@@ -170,11 +185,11 @@ function labmates_held( $person ) {
  * @param WP_Post $person The person.
  * @return string
  */
-function labmates_held_text( $person ) {
+function labmates_personal_data_text( $person ) {
 	/* translators: %s: a person's name. */
 	$text = sprintf( __( 'What this site holds about %s', 'labmates' ), $person->post_title ) . "\n" . get_bloginfo( 'name' ) . ', ' . wp_date( 'j F Y' ) . "\n"
 		. __( 'Send this only to the person it is about, at an address you already know is theirs.', 'labmates' ) . "\n\n";
-	foreach ( labmates_held( $person ) as $item ) {
+	foreach ( labmates_personal_data( $person ) as $item ) {
 		$text .= $item['label'] . ': ' . $item['value'] . "\n";
 	}
 	// The heading says "holds"; the file is the People list and no more.
@@ -183,12 +198,12 @@ function labmates_held_text( $person ) {
 
 /**
  * The people stored with an address: exactly it, trimmed, in any case.
- * Everyone still held, the bin included; never the unfinished.
+ * Everyone still stored, the bin included; never the unfinished.
  *
  * @param string $email An address.
  * @return int[]
  */
-function labmates_held_matching( $email ) {
+function labmates_people_with_email( $email ) {
 	$email = strtolower( trim( (string) $email ) );
 	$ids   = '' === $email ? array() : get_posts(
 		array(
@@ -209,8 +224,8 @@ function labmates_held_matching( $email ) {
  * @param string $email The address asked about.
  * @return array
  */
-function labmates_export_held( $email ) {
-	$ids  = labmates_held_matching( $email );
+function labmates_export_personal_data( $email ) {
+	$ids  = labmates_people_with_email( $email );
 	$data = array(
 		array(
 			'name'  => __( 'Note', 'labmates' ),
@@ -223,7 +238,7 @@ function labmates_export_held( $email ) {
 				'name'  => $item['label'],
 				'value' => $item['value'],
 			),
-			labmates_held( get_post( $ids[0] ) )
+			labmates_personal_data( get_post( $ids[0] ) )
 		);
 	}
 	return array(
@@ -247,8 +262,8 @@ function labmates_export_held( $email ) {
  * @param string $email The address asked about.
  * @return array
  */
-function labmates_erase_held( $email ) {
-	$ids    = labmates_held_matching( $email );
+function labmates_erase_personal_data( $email ) {
+	$ids    = labmates_people_with_email( $email );
 	$answer = array(
 		'items_removed'  => false,
 		'items_retained' => count( $ids ) > 1,
@@ -275,16 +290,16 @@ function labmates_erase_held( $email ) {
 		$messages = array( sprintf( /* translators: %s: a person's name. */ __( '%s was deleted for good.', 'labmates' ), $name ) );
 		if ( 'in_use' === $fate['outcome'] ) {
 			/* translators: %s: where, as "“Open day”". */
-			$messages[] = sprintf( __( 'Their photo is still used on %s, so it was kept.', 'labmates' ), labmates_held_places( $fate['used_by'], $fate['others'] ) );
+			$messages[] = sprintf( __( 'Their photo is still used on %s, so it was kept.', 'labmates' ), labmates_places_text( $fate['used_by'], $fate['others'] ) );
 		} elseif ( 'not_own' === $fate['outcome'] ) {
 			$messages[] = __( 'Their photo was already in the media library before they were added, so it was kept.', 'labmates' );
 		}
 		foreach ( $fate['spares']['kept'] as $kept ) {
 			/* translators: %s: where, as "“Open day”". */
-			$messages[] = sprintf( __( 'Another picture of theirs is still used on %s, so it was kept.', 'labmates' ), labmates_held_places( $kept['used_by'], $kept['others'] ) );
+			$messages[] = sprintf( __( 'Another picture of theirs is still used on %s, so it was kept.', 'labmates' ), labmates_places_text( $kept['used_by'], $kept['others'] ) );
 		}
 		if ( $team['still'] ) {
-			$where = labmates_held_places( $team['used_by'], $team['others'] );
+			$where = labmates_places_text( $team['used_by'], $team['others'] );
 			/* translators: %s: pages, as "“About us”". */
 			$messages[] = __( 'They are also still in Team Members.  Remove them there too, or they may still be shown.', 'labmates' ) . ( $where ? '  ' . sprintf( __( 'They are still shown on %s.', 'labmates' ), $where ) : '' );
 		}
@@ -325,17 +340,17 @@ function labmates_privacy_text() {
 /**
  * Hooks the field, WordPress's tools, the notice and the policy text.
  */
-function labmates_watch_held() {
+function labmates_watch_personal_data() {
 	add_action(
 		'rest_api_init',
 		static fn() => register_rest_field(
 			'labmates_person',
-			'labmates_held',
+			'labmates_held', // The personal-data download; the name is the REST field's.
 			array(
 				// Computed only on a single read: the controller leaves it out of lists and saves.
 				'get_callback' => static fn( $data ) => current_user_can( 'edit_post', (int) $data['id'] ) ? array(
 					'file' => ( sanitize_title( get_the_title( (int) $data['id'] ) ) ?: 'person' ) . '-' . gmdate( 'Y-m-d' ) . '.txt', // phpcs:ignore Universal.Operators.DisallowShortTernary
-					'text' => labmates_held_text( get_post( (int) $data['id'] ) ),
+					'text' => labmates_personal_data_text( get_post( (int) $data['id'] ) ),
 				) : null,
 				'schema'       => array(
 					'description' => __( 'Everything held about the person, as a plain text file.  On a single read only.', 'labmates' ),
@@ -351,7 +366,7 @@ function labmates_watch_held() {
 		static fn( $all ) => $all + array(
 			'labmates' => array(
 				'exporter_friendly_name' => __( 'People (Labmates)', 'labmates' ),
-				'callback'               => 'labmates_export_held',
+				'callback'               => 'labmates_export_personal_data',
 			),
 		)
 	);
@@ -360,7 +375,7 @@ function labmates_watch_held() {
 		static fn( $all ) => $all + array(
 			'labmates' => array(
 				'eraser_friendly_name' => __( 'People (Labmates)', 'labmates' ),
-				'callback'             => 'labmates_erase_held',
+				'callback'             => 'labmates_erase_personal_data',
 			),
 		)
 	);

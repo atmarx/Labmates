@@ -186,7 +186,7 @@ class Test_From_Copy extends Labmates_TestCase {
 		$this->assertSame( array( 'Gil Example' ), $done->get_data()['hidden'] );
 		$gil = $this->made( 'Gil Example' );
 		$this->assertSame( 'draft', $gil->post_status );
-		$this->assertSame( '', labmates_listing( $gil ) );
+		$this->assertSame( '', labmates_listing_basis( $gil ) );
 		foreach ( array( 'labmates_listed_ok', 'labmates_listed_ok_source', 'labmates_listed_ok_entry', 'labmates_photo_ok' ) as $key ) {
 			$this->assertEmpty( get_post_meta( $gil->ID, $key, true ), $key );
 		}

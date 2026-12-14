@@ -17,12 +17,13 @@ defined( 'ABSPATH' ) || exit;
 const LABMATES_PAPERS_MAX = 300;
 
 /**
- * The spellings that are this person, as picked: {author, name} pairs.
+ * The spellings picked as this person: {author, name} pairs, each a
+ * teachPress author number and the name it had when picked.
  *
  * @param WP_Post $person The person.
  * @return array<int,array{author:int,name:string}>
  */
-function labmates_papers_join( $person ) {
+function labmates_picked_spellings( $person ) {
 	return labmates_sanitize_papers( get_post_meta( $person->ID, 'labmates_papers', true ) );
 }
 
@@ -40,7 +41,7 @@ function labmates_papers_gone( $person ) {
 	if ( null === $authors ) {
 		return array();
 	}
-	return array_values( array_filter( labmates_papers_join( $person ), static fn( $pair ) => ( $authors[ $pair['author'] ]['name'] ?? null ) !== $pair['name'] ) );
+	return array_values( array_filter( labmates_picked_spellings( $person ), static fn( $pair ) => ( $authors[ $pair['author'] ]['name'] ?? null ) !== $pair['name'] ) );
 }
 
 /**
@@ -55,7 +56,7 @@ function labmates_papers_gone( $person ) {
 function labmates_papers_of( $person ) {
 	$authors = labmates_teachpress_ready() ? labmates_teachpress_authors() : null;
 	$papers  = array();
-	foreach ( null === $authors ? array() : labmates_papers_join( $person ) as $pair ) {
+	foreach ( null === $authors ? array() : labmates_picked_spellings( $person ) as $pair ) {
 		if ( ( $authors[ $pair['author'] ]['name'] ?? null ) !== $pair['name'] ) {
 			continue;
 		}

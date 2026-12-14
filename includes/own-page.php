@@ -22,7 +22,7 @@ defined( 'ABSPATH' ) || exit;
  */
 function labmates_has_page( $person ) {
 	$person = get_post( $person );
-	return $person && labmates_may_show( $person ) && 'agreed' === labmates_listing( $person )
+	return $person && labmates_may_show( $person ) && 'agreed' === labmates_listing_basis( $person )
 		&& (bool) get_post_meta( $person->ID, 'labmates_own_page', true );
 }
 
@@ -326,7 +326,7 @@ function labmates_own_page_refusal( $post, $request ) {
 		return null;
 	}
 	$given  = is_array( $request['labmates_agreement'] ) ? $request['labmates_agreement'] : array();
-	$agreed = $post && 'agreed' === labmates_listing( $post );
+	$agreed = $post && 'agreed' === labmates_listing_basis( $post );
 	$how    = (string) ( $given['how'] ?? ( $agreed ? get_post_meta( $post->ID, 'labmates_listed_ok_how', true ) : '' ) );
 	$listed = array_key_exists( 'listed', $given ) ? (bool) $given['listed'] : $agreed;
 	if ( $listed && in_array( $how, labmates_agreement_ways(), true ) ) {

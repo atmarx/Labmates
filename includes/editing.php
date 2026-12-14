@@ -1,7 +1,19 @@
 <?php
 /**
- * What the editing interface needs from the server (stage 2): the drawing in
- * editing mode, the agreement (SPEC §9) and the photo's truth.  All through WordPress's own routes (SPEC §6.3, §6.5).
+ * What the editing interface needs from the server, all through
+ * WordPress's own routes (SPEC §6.3, §6.5): the drawing in editing mode,
+ * and REST fields on people and sections for the form.  The contract is
+ * docs/editing-api.md.
+ *
+ * Editing mode is on only while core's block renderer draws this block for
+ * a manager (rest_dispatch_request to rest_request_after_callbacks).  The
+ * fields: labmates_agreement (the records of agreement, SPEC §9),
+ * labmates_photo (the photo's status), labmates_team_members and, on a
+ * section, labmates_people.  It also refuses a media upload or update that
+ * would make a person a picture's parent for someone who may not edit that
+ * person (rest_pre_insert_attachment).
+ *
+ * Owns no options; the agreement meta it writes is registered in model.php.
  *
  * @package Labmates
  */
@@ -137,7 +149,7 @@ function labmates_register_fields() {
 		'labmates_person',
 		'labmates_photo',
 		array(
-			'get_callback' => 'labmates_get_photo_truth',
+			'get_callback' => 'labmates_get_photo_status',
 			'schema'       => $object(
 				__( 'The truth about the person\'s photo.', 'labmates' ),
 				array(
@@ -226,19 +238,19 @@ function labmates_get_agreement( $data ) {
 	if ( ! current_user_can( 'edit_post', $id ) ) {
 		return null;
 	}
-	$meta   = static fn( $key ) => get_post_meta( $id, $key, true );
-	$kind   = labmates_listing( $id );
-	$listed = 'agreed' === $kind;
-	$photo  = (bool) labmates_photo_agreed( $id );
-	$copied = $photo && 'carried' === $meta( 'labmates_photo_ok_how' );
+	$meta          = static fn( $key ) => get_post_meta( $id, $key, true );
+	$kind          = labmates_listing_basis( $id );
+	$listed        = 'agreed' === $kind;
+	$photo         = (bool) labmates_photo_agreed( $id );
+	$photo_carried = $photo && 'carried' === $meta( 'labmates_photo_ok_how' );
 	return array(
 		'listed'        => $listed,
 		'how'           => $listed ? (string) $meta( 'labmates_listed_ok_how' ) : '',
 		'carried'       => 'carried' === $kind,
 		'listed_on'     => $kind ? (string) $meta( 'labmates_listed_ok_date' ) : '',
 		'listed_by'     => $kind ? labmates_user_name( $meta( 'labmates_listed_ok_by' ) ) : '',
-		'photo'         => $photo && ! $copied,
-		'photo_carried' => $copied,
+		'photo'         => $photo && ! $photo_carried,
+		'photo_carried' => $photo_carried,
 		'photo_on'      => $photo ? (string) $meta( 'labmates_photo_ok_date' ) : '',
 		'photo_by'      => $photo ? labmates_user_name( $meta( 'labmates_photo_ok_by' ) ) : '',
 		'carried_from'  => 'carried' === $kind ? array(
@@ -267,7 +279,7 @@ function labmates_agreement_refusal( $post, $request ) {
 	$id     = $post ? $post->ID : 0;
 	$stored = static fn( $key ) => $id ? get_post_meta( $id, $key, true ) : '';
 	// Only an agreement on record counts here; "carried" asks for the tick.
-	$agreed = $id && 'agreed' === labmates_listing( $id );
+	$agreed = $id && 'agreed' === labmates_listing_basis( $id );
 	$listed = array_key_exists( 'listed', $given ) ? (bool) $given['listed'] : $agreed;
 	$how    = (string) ( $given['how'] ?? ( $agreed ? $stored( 'labmates_listed_ok_how' ) : '' ) );
 	$fail   = static fn( $code, $message ) => new WP_Error( $code, $message, array( 'status' => 400 ) );
@@ -329,7 +341,7 @@ function labmates_update_agreement( $value, $post ) {
 		}
 	};
 	if ( array_key_exists( 'listed', $value ) || array_key_exists( 'how', $value ) ) {
-		$agreed = 'agreed' === labmates_listing( $id );
+		$agreed = 'agreed' === labmates_listing_basis( $id );
 		$was    = $agreed ? (string) get_post_meta( $id, 'labmates_listed_ok_how', true ) : '';
 		$listed = $value['listed'] ?? $agreed;
 		$how    = (string) ( $value['how'] ?? $was );
@@ -356,14 +368,14 @@ function labmates_update_agreement( $value, $post ) {
 }
 
 /**
- * The photo's truth, for the form (design §2, §5): whether it was uploaded
- * for them, whether it was checked for location and why not, and what would
- * become of it if they were deleted.
+ * The photo's status, for the form (design §2, §5), as the REST field
+ * labmates_photo: whether they own it, whether it was checked for location
+ * and why not, and what would become of it if they were deleted.
  *
  * @param array $data The person as prepared for the response.
  * @return array|null
  */
-function labmates_get_photo_truth( $data ) {
+function labmates_get_photo_status( $data ) {
 	$id = (int) $data['id'];
 	if ( ! current_user_can( 'edit_post', $id ) ) {
 		return null;

@@ -23,12 +23,12 @@ function labmates_agreement_ways() {
 }
 
 /**
- * The record on file that says a person may be listed.
+ * Which kind of record lets a person be listed: their listing basis.
  *
  * @param int|WP_Post $person The person.
  * @return string 'agreed', 'carried', or '' for none.
  */
-function labmates_listing( $person ) {
+function labmates_listing_basis( $person ) {
 	$id = (int) ( $person instanceof WP_Post ? $person->ID : $person );
 	if ( ! $id || ! get_post_meta( $id, 'labmates_listed_ok', true ) ) {
 		return '';
@@ -49,7 +49,7 @@ function labmates_listing( $person ) {
  */
 function labmates_may_show( $person ) {
 	$person = get_post( $person );
-	return $person && 'labmates_person' === $person->post_type && 'publish' === $person->post_status && '' !== labmates_listing( $person );
+	return $person && 'labmates_person' === $person->post_type && 'publish' === $person->post_status && '' !== labmates_listing_basis( $person );
 }
 
 /**
@@ -105,7 +105,7 @@ function labmates_carried_sources() {
  */
 function labmates_record_already_listed( $person, $source, $entry, $photo = 0 ) {
 	$person = (int) $person;
-	if ( 'labmates_person' !== get_post_type( $person ) || 'agreed' === labmates_listing( $person )
+	if ( 'labmates_person' !== get_post_type( $person ) || 'agreed' === labmates_listing_basis( $person )
 		|| ! in_array( $source, labmates_carried_sources(), true ) || ! is_array( $entry ) || array_keys( $entry ) !== array( 0, 1 )
 		|| ! is_int( $entry[0] ) || ! is_int( $entry[1] ) || min( $entry ) < 1 ) {
 		return false;

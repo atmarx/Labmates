@@ -5,17 +5,26 @@
  * the editor, for writing their page.  Everything else about a person is
  * the form's, opened from that screen: nothing is edited in two places.
  *
+ * "Where they stand" is a list of status tags (labmates_status_tags()).
+ * The list's column, and its filter's query argument, are both named
+ * labmates_standing, as they always have been.
+ *
+ * Hooks: the People list's columns, cells, filter, query, row actions,
+ * bulk actions, views and post states; the person's editor screen
+ * (enqueue_block_editor_assets); admin_enqueue_scripts; and the person's
+ * meta boxes.  Owns no options or meta.
+ *
  * @package Labmates
  */
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * The words for where a person stands, by key.
+ * The label for each status tag, by key.
  *
  * @return array<string,string>
  */
-function labmates_standings() {
+function labmates_status_tag_labels() {
 	return array(
 		'shown'    => __( 'Shown', 'labmates' ),
 		'unagreed' => __( 'No agreement recorded', 'labmates' ),
@@ -28,15 +37,16 @@ function labmates_standings() {
 }
 
 /**
- * Where a person stands, in one word: hidden, waiting, alumni or shown;
- * "unagreed" beside it when they are shown on an "already listed" record
- * alone (SPEC §8, rule 5: the job stays in front of the editor); and
- * "page" when they have a page.
+ * Where a person stands, as status tags.  The first is one of binned,
+ * hidden, waiting (published, no record), alumni or shown; "unagreed"
+ * follows when they are shown on a "carried" record alone (SPEC §8, rule
+ * 5: the job stays in front of the editor); and "page" when they have a
+ * page.
  *
  * @param WP_Post $person The person.
- * @return string[] Keys of labmates_standings().
+ * @return string[] Keys of labmates_status_tag_labels().
  */
-function labmates_standing( $person ) {
+function labmates_status_tags( $person ) {
 	if ( 'trash' === $person->post_status ) {
 		$word = 'binned';
 	} elseif ( 'publish' !== $person->post_status ) {
@@ -47,7 +57,7 @@ function labmates_standing( $person ) {
 		$word = 'alumni' === get_post_meta( $person->ID, 'labmates_status', true ) ? 'alumni' : 'shown';
 	}
 	$words = array( $word );
-	if ( in_array( $word, array( 'shown', 'alumni' ), true ) && 'carried' === labmates_listing( $person ) ) {
+	if ( in_array( $word, array( 'shown', 'alumni' ), true ) && 'carried' === labmates_listing_basis( $person ) ) {
 		$words[] = 'unagreed';
 	}
 	if ( labmates_has_page( $person ) ) {
@@ -63,9 +73,9 @@ function labmates_standing( $person ) {
  * @param WP_Post $person The person.
  * @return string
  */
-function labmates_standing_words( $person ) {
-	$words = array_map( static fn( $key ) => labmates_standings()[ $key ], labmates_standing( $person ) );
-	if ( 'binned' === labmates_standing( $person )[0] ) {
+function labmates_status_text( $person ) {
+	$words = array_map( static fn( $key ) => labmates_status_tag_labels()[ $key ], labmates_status_tags( $person ) );
+	if ( 'binned' === labmates_status_tags( $person )[0] ) {
 		$left = max( 0, EMPTY_TRASH_DAYS - (int) floor( ( time() - (int) get_post_meta( $person->ID, '_wp_trash_meta_time', true ) ) / DAY_IN_SECONDS ) );
 		/* translators: %d: days before the bin is emptied. */
 		$words[0] = sprintf( _n( 'In the bin (%d day left)', 'In the bin (%d days left)', $left, 'labmates' ), $left );
@@ -74,7 +84,7 @@ function labmates_standing_words( $person ) {
 }
 
 /**
- * The list's columns: photo, name, section, standing.
+ * The list's columns: photo, name, section, and where they stand.
  *
  * @return array<string,string>
  */
@@ -102,12 +112,12 @@ function labmates_list_cell( $column, $id ) {
 			? wp_get_attachment_image( $photo, array( 40, 40 ), false, array( 'alt' => '' ) )
 			: '<span class="labmates-initials" aria-hidden="true">' . esc_html( labmates_initials( $person->post_title ) ) . '</span>';
 	} elseif ( 'labmates_standing' === $column ) {
-		echo esc_html( labmates_standing_words( $person ) );
+		echo esc_html( labmates_status_text( $person ) );
 	}
 }
 
 /**
- * The filter by standing, above the list.
+ * The filter by status tag, above the list.
  *
  * @param string $post_type The list's type.
  */
@@ -115,30 +125,30 @@ function labmates_list_filter( $post_type ) {
 	if ( 'labmates_person' !== $post_type ) {
 		return;
 	}
-	$now = labmates_list_standing();
+	$now = labmates_list_status_filter();
 	echo '<label class="screen-reader-text" for="labmates-standing">' . esc_html__( 'Where they stand', 'labmates' ) . '</label><select name="labmates_standing" id="labmates-standing">';
 	echo '<option value="">' . esc_html__( 'Everyone', 'labmates' ) . '</option>';
-	foreach ( labmates_standings() as $key => $word ) {
-		$word = 'unagreed' === $key ? labmates_standings()['shown'] . ' · ' . $word : $word;
+	foreach ( labmates_status_tag_labels() as $key => $word ) {
+		$word = 'unagreed' === $key ? labmates_status_tag_labels()['shown'] . ' · ' . $word : $word;
 		printf( '<option value="%s"%s>%s</option>', esc_attr( $key ), selected( $now, $key, false ), esc_html( $word ) );
 	}
 	echo '</select>';
 }
 
 /**
- * The standing asked for, if it is one.
+ * The status tag the list's filter asks for, if it is one.
  *
  * @return string
  */
-function labmates_list_standing() {
+function labmates_list_status_filter() {
 	$asked = isset( $_GET['labmates_standing'] ) ? sanitize_key( wp_unslash( $_GET['labmates_standing'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification -- a filter on a list, read only.
-	return isset( labmates_standings()[ $asked ] ) ? $asked : '';
+	return isset( labmates_status_tag_labels()[ $asked ] ) ? $asked : '';
 }
 
 /**
- * The list searches names only, and narrows to a standing.  Worked out
+ * The list searches names only, and narrows to a status tag.  Worked out
  * from the records, as everywhere: a lab is a few hundred people at most.
- * A search, or a standing, covers everyone still held (SPEC §9): shown,
+ * A search, or a filter, covers everyone still stored (SPEC §9): shown,
  * hidden, waiting, alumni and the bin; never the unfinished.
  *
  * @param WP_Query $query The query.
@@ -148,20 +158,20 @@ function labmates_list_query( $query ) {
 		return;
 	}
 	$query->set( 'search_columns', array( 'post_title' ) );
-	$standing = labmates_list_standing();
-	$held     = array( 'publish', 'draft', 'pending', 'future', 'private', 'trash' );
-	if ( ( '' !== (string) $query->get( 's' ) || '' !== $standing ) && ! $query->get( 'post_status' ) ) {
-		$query->set( 'post_status', $held );
+	$tag      = labmates_list_status_filter();
+	$statuses = array( 'publish', 'draft', 'pending', 'future', 'private', 'trash' ); // Everyone but the unfinished.
+	if ( ( '' !== (string) $query->get( 's' ) || '' !== $tag ) && ! $query->get( 'post_status' ) ) {
+		$query->set( 'post_status', $statuses );
 	}
-	if ( '' !== $standing ) {
+	if ( '' !== $tag ) {
 		$people = get_posts(
 			array(
 				'post_type'      => 'labmates_person',
-				'post_status'    => $held,
+				'post_status'    => $statuses,
 				'posts_per_page' => -1,
 			)
 		);
-		$people = array_filter( $people, static fn( $person ) => in_array( $standing, labmates_standing( $person ), true ) );
+		$people = array_filter( $people, static fn( $person ) => in_array( $tag, labmates_status_tags( $person ), true ) );
 		$query->set( 'post__in', array_merge( array( 0 ), wp_list_pluck( $people, 'ID' ) ) );
 	}
 }
@@ -242,7 +252,7 @@ function labmates_watch_people_screen() {
 	add_filter( 'bulk_actions-edit-labmates_person', static fn( $actions ) => array_diff_key( $actions, array( 'edit' => 1 ) ) );
 	// Core's status links say "Published" and "Drafts": the filter says it better.
 	add_filter( 'views_edit-labmates_person', static fn( $views ) => array_intersect_key( $views, array_flip( array( 'all', 'trash' ) ) ) );
-	// The standing column says it in our words: no "Draft", no dates.
+	// The "Where they stand" column says it in our words: no "Draft", no dates.
 	add_filter( 'display_post_states', static fn( $states, $post ) => 'labmates_person' === $post->post_type ? array() : $states, 10, 2 );
 	add_filter( 'disable_months_dropdown', static fn( $off, $type ) => 'labmates_person' === $type ? true : $off, 10, 2 );
 	add_action( 'enqueue_block_editor_assets', 'labmates_person_screen_script' );

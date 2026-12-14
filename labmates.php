@@ -39,7 +39,7 @@ require_once __DIR__ . '/includes/team-members.php';
 require_once __DIR__ . '/includes/import.php';
 require_once __DIR__ . '/includes/from-copy.php';
 require_once __DIR__ . '/includes/elsewhere.php';
-require_once __DIR__ . '/includes/held.php';
+require_once __DIR__ . '/includes/personal-data.php';
 
 add_action( 'init', 'labmates_register_model' );
 add_action( 'init', 'labmates_seed_sections', 20 );
@@ -55,7 +55,7 @@ labmates_watch_people_screen();
 labmates_watch_papers();
 labmates_watch_papers_block();
 labmates_watch_elsewhere();
-labmates_watch_held();
+labmates_watch_personal_data();
 add_action( 'rest_api_init', 'labmates_register_import_route' );
 if ( defined( 'WP_CLI' ) && WP_CLI ) {
 	require_once __DIR__ . '/includes/commands.php';

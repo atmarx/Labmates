@@ -195,12 +195,12 @@ class Test_Import extends Labmates_TestCase {
 			$this->assertNotNull( $person, $title );
 			if ( $case[3] ) {
 				$this->assertSame( 'publish', $person->post_status, $title );
-				$this->assertSame( 'carried', labmates_listing( $person ), $title );
+				$this->assertSame( 'carried', labmates_listing_basis( $person ), $title );
 				$this->assertTrue( labmates_may_show( $person ), $title );
 				$this->assertContains( "Member of $title", $list['shown'], $title );
 			} else {
 				$this->assertSame( 'draft', $person->post_status, $title );
-				$this->assertSame( '', labmates_listing( $person ), "$title: nothing recorded" );
+				$this->assertSame( '', labmates_listing_basis( $person ), "$title: nothing recorded" );
 				$this->assertSame( '', (string) get_post_meta( $person->ID, 'labmates_listed_ok_date', true ), $title );
 				$this->assertContains( "Member of $title", $list['hidden'], $title );
 			}
@@ -299,7 +299,7 @@ class Test_Import extends Labmates_TestCase {
 
 		$eve = $this->made( 'Eve Example' );
 		$this->assertSame( 'draft', $eve->post_status );
-		$this->assertSame( '', labmates_listing( $eve ) );
+		$this->assertSame( '', labmates_listing_basis( $eve ) );
 	}
 
 	/**
@@ -601,7 +601,7 @@ class Test_Import extends Labmates_TestCase {
 				)
 			)->get_status()
 		);
-		$this->assertSame( 'carried', labmates_listing( $quin ) );
+		$this->assertSame( 'carried', labmates_listing_basis( $quin ) );
 		$this->assertSame( 'Before.', get_post_field( 'post_excerpt', $quin ) );
 	}
 
@@ -688,8 +688,8 @@ class Test_Import extends Labmates_TestCase {
 		labmates_import();
 		$wes    = $this->made( 'Wes Example' );
 		$agreed = get_post( $this->person( 'Xia Agreed', 'staff' ) );
-		$this->assertSame( array( 'shown', 'unagreed' ), labmates_standing( $wes ) );
-		$this->assertSame( array( 'shown' ), labmates_standing( $agreed ) );
+		$this->assertSame( array( 'shown', 'unagreed' ), labmates_status_tags( $wes ) );
+		$this->assertSame( array( 'shown' ), labmates_status_tags( $agreed ) );
 		ob_start();
 		labmates_list_cell( 'labmates_standing', $wes->ID );
 		$this->assertSame( 'Shown · No agreement recorded', ob_get_clean() );
@@ -778,7 +778,7 @@ class Test_Import extends Labmates_TestCase {
 
 		$ivy = $this->made( 'Ivy Invented' );
 		$this->assertSame( 'draft', $ivy->post_status );
-		$this->assertSame( '', labmates_listing( $ivy ), 'no record' );
+		$this->assertSame( '', labmates_listing_basis( $ivy ), 'no record' );
 		$this->assertSame( '', (string) get_post_meta( $ivy->ID, 'labmates_listed_ok_date', true ) );
 		$this->assertSame( array( 'Ivy Invented' ), $list['hidden'] );
 		$this->assertSame( array(), $list['taken'] );
@@ -828,7 +828,7 @@ class Test_Import extends Labmates_TestCase {
 		foreach ( $expects as $title => $shown ) {
 			$person = $this->made( "Member of $title" );
 			$this->assertSame( $shown ? 'publish' : 'draft', $person->post_status, $title );
-			$this->assertSame( $shown ? 'carried' : '', labmates_listing( $person ), $title );
+			$this->assertSame( $shown ? 'carried' : '', labmates_listing_basis( $person ), $title );
 			$this->assertContains( "Member of $title", $list[ $shown ? 'shown' : 'hidden' ], $title );
 		}
 	}
@@ -908,7 +908,7 @@ class Test_Import extends Labmates_TestCase {
 		$list = labmates_import();
 
 		$this->assertSame( 'draft', $this->made( 'Una Theirs' )->post_status );
-		$this->assertSame( '', labmates_listing( $this->made( 'Una Theirs' ) ) );
+		$this->assertSame( '', labmates_listing_basis( $this->made( 'Una Theirs' ) ) );
 		$this->assertSame( array(), $list['shown'] );
 		$this->assertContains( 'On this site people who may not manage people can edit its pages, so nobody was brought in shown.', wp_list_pluck( $list['words'], 'note' ) );
 		remove_role( 'labmates_odd' );
@@ -1036,7 +1036,7 @@ class Test_Import extends Labmates_TestCase {
 		$this->assertSame( array( 'Guest Example' ), $later['shown'], 'a team first seen now follows rule 1' );
 		foreach ( array( 'Member Three Example', 'Newcomer Example' ) as $name ) {
 			$this->assertSame( 'draft', $this->made( $name )->post_status, $name );
-			$this->assertSame( '', labmates_listing( $this->made( $name ) ), $name );
+			$this->assertSame( '', labmates_listing_basis( $this->made( $name ) ), $name );
 		}
 		$this->assertStringContainsString( 'They were added or renamed in Team Members after it was first brought in.  We cannot tell them from someone who was removed here.', wp_json_encode( $later['words'] ) );
 		$this->assertSame( array( 'Member Three Example' ), labmates_import( array( 'again' => "$team:3" ) )['later'], 'not even on purpose' );

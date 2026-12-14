@@ -78,7 +78,7 @@ function labmates_papers_people() {
  */
 function labmates_papers_matching( $person, $authors ) {
 	$found = array();
-	foreach ( labmates_papers_join( $person ) as $pair ) {
+	foreach ( labmates_picked_spellings( $person ) as $pair ) {
 		if ( ( $authors[ $pair['author'] ]['name'] ?? null ) === $pair['name'] ) {
 			$found[ $pair['author'] ] = $pair['name'];
 		}

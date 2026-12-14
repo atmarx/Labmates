@@ -72,7 +72,7 @@ class Test_Labmates_Shown extends Labmates_TestCase {
 		$this->assertSame( 403, $late->get_status() );
 		clean_post_cache( $ada );
 		$this->assertSame( 'publish', get_post_status( $ada ), 'core wrote the post before the refusal' );
-		$this->assertSame( '', labmates_listing( $ada ), 'and nothing was recorded' );
+		$this->assertSame( '', labmates_listing_basis( $ada ), 'and nothing was recorded' );
 		$this->assert_not_shown( 'Ada Testperson', 'so they are not shown' );
 		// A drag afterwards goes through, and shows nobody.
 		$this->assertSame( 200, $this->send( 'POST', "/wp/v2/labmates_person/$ada", array( 'menu_order' => 3 ) )->get_status() );
@@ -239,8 +239,8 @@ class Test_Labmates_Shown extends Labmates_TestCase {
 			$this->assertSame( 403, $this->send( 'POST', "/wp/v2/labmates_person/$hidden", array( 'meta' => array( $key => 'carried' ) ) )->get_status(), $key );
 			$this->assertFalse( current_user_can( 'edit_post_meta', $ada, $key ), "$key: nor the custom-fields box" );
 		}
-		$this->assertSame( '', labmates_listing( $hidden ) );
-		$this->assertSame( '', labmates_listing( $ada ) );
+		$this->assertSame( '', labmates_listing_basis( $hidden ) );
+		$this->assertSame( '', labmates_listing_basis( $ada ) );
 
 		// Only from a source on the list, naming an entry there: rule 7, which
 		// team and which place in it, each a whole number above 0.
@@ -262,9 +262,9 @@ class Test_Labmates_Shown extends Labmates_TestCase {
 		) as $entry ) {
 			$this->assertFalse( labmates_record_already_listed( $ada, 'team-members', $entry, $photo ), wp_json_encode( $entry ) );
 		}
-		$this->assertSame( '', labmates_listing( $ada ) );
+		$this->assertSame( '', labmates_listing_basis( $ada ) );
 		$this->assertTrue( labmates_record_already_listed( $ada, 'team-members', array( 12, 3 ), $photo ) );
-		$this->assertSame( 'carried', labmates_listing( $ada ) );
+		$this->assertSame( 'carried', labmates_listing_basis( $ada ) );
 		$this->assertSame( get_current_user_id(), (int) get_post_meta( $ada, 'labmates_listed_ok_by', true ), 'who' );
 		$this->assertEqualsWithDelta( time(), strtotime( get_post_meta( $ada, 'labmates_listed_ok_date', true ) ), 60, 'when' );
 		$html = $this->visitor_sees();
@@ -280,7 +280,7 @@ class Test_Labmates_Shown extends Labmates_TestCase {
 		$this->assertSame( 200, $this->send( 'POST', "/wp/v2/labmates_person/$ada", array( 'menu_order' => 5 ) )->get_status() );
 		$this->assertSame( 200, $this->rest( 'DELETE', "/wp/v2/labmates_person/$ada" )->get_status() );
 		$this->assertSame( 200, $this->send( 'POST', "/wp/v2/labmates_person/$ada", array( 'status' => 'publish' ) )->get_status() );
-		$this->assertSame( 'carried', labmates_listing( $ada ) );
+		$this->assertSame( 'carried', labmates_listing_basis( $ada ) );
 		$this->assertSame( $stamped, get_post_meta( $ada, 'labmates_listed_ok_date', true ) );
 		foreach ( array( 'labmates_listed_ok_source', 'labmates_listed_ok_entry' ) as $key ) {
 			$this->assertSame( 403, $this->send( 'POST', "/wp/v2/labmates_person/$hidden", array( 'meta' => array( $key => 'labmates_listed_ok_source' === $key ? 'team-members' : '9:1' ) ) )->get_status(), $key );
@@ -307,7 +307,7 @@ class Test_Labmates_Shown extends Labmates_TestCase {
 		// It never replaces an agreement, and is only for people.
 		$this->assertFalse( labmates_record_already_listed( $ada, 'team-members', array( 12, 3 ) ) );
 		$this->assertFalse( metadata_exists( 'post', $ada, 'labmates_listed_ok_source' ), 'the tick replaced it' );
-		$this->assertSame( 'agreed', labmates_listing( $ada ) );
+		$this->assertSame( 'agreed', labmates_listing_basis( $ada ) );
 		$this->assertFalse( labmates_record_already_listed( $this->page(), 'team-members', array( 1, 1 ) ) );
 		// A photo that is not theirs now is not recorded.
 		$bea = $this->waiting( 'Bea Carried', 'staff' );

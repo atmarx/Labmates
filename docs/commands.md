@@ -22,12 +22,12 @@ Brings people in from Team Members, exactly as the empty roster's "Bring them in
 
 ### What is remembered
 
-One option, `labmates_imported`: `{"key": "<64 characters>", "seen": {"<32 hex>": 1, …}, "done": {"<team number>": 1, …}}`.  Each mark is an HMAC-SHA-256, with the site's own key, of the source (`team-members`, or `copy` with no team for `--page`), the team's number, the name as brought in (lower case) and which of that name in the team it is (the second "Kim Example" is 2).  The key is made the first time anyone is brought in and kept with the marks, not taken from the site's salts: salts change when a site moves host or a security plugin rotates them, and a changed salt would forget everyone deleted and bring them back.
+One option, `labmates_imported`: `{"key": "<64 characters>", "seen": {"<32 hex>": 1, …}, "done": {"<team number>": 1, …}}`.  Each hash is an HMAC-SHA-256, with the site's own key, of the source (`team-members`, or `copy` with no team for `--page`), the team's number, the name as brought in (lower case) and which of that name in the team it is (the second "Kim Example" is 2).  The key is made the first time anyone is brought in and kept with the marks, not taken from the site's salts: salts change when a site moves host or a security plugin rotates them, and a changed salt would forget everyone deleted and bring them back.
 
-- **A team reordered** in Team Members brings nobody new: the place is not in the mark.
+- **A team reordered** in Team Members brings nobody new: the place is not in the hash.
 - **A name edited** in Team Members afterwards is someone new to us: they are brought in again under the new name, **hidden**.  The old person, if not deleted, stays.
 - **`done`** marks each team a run has finished with none of its entries left waiting (runs that only continue the first pass, a hundred at a time, are still the first pass).  From then on, anyone new in that team arrives hidden, whatever the page says: someone deleted for good here and retyped in Team Members cannot be told from a newcomer.  A dry run marks nothing.
-- **Each person brought in** carries `labmates_tm_from`, `"team:place:mark"`, shown or hidden, so deleting them can say they are still in Team Members ([editing-api.md](editing-api.md), `labmates_team_members`).
+- **Each person brought in** carries `labmates_tm_from`, `"team:place:hash"`, shown or hidden, so deleting them can say they are still in Team Members ([editing-api.md](editing-api.md), `labmates_team_members`).
 - **A team copied** to a new team (a new number) is new to us, every entry in it.
 
 ## `wp labmates stay-behind [--format=<text|json>]`
@@ -36,7 +36,7 @@ For the site export: who must not travel when a site is copied away (SPEC §9, t
 
 Listed: everyone in the bin, and everyone left unfinished (WordPress's auto-draft status, whether or not the form started them).  Not listed: anyone shown, hidden or waiting.
 
-For each, the files under the uploads folder that are theirs alone: every picture marked as theirs (the server's own mark, SPEC §6.21) that nothing else is found using, with every file it has (the one shown, the original kept, every size, and the backups an edit keeps), as paths relative to the uploads folder.  A picture something else uses is not listed: it travels.
+For each, the files under the uploads folder that are theirs alone: every picture they own (the owner the server alone writes, SPEC §6.21) that nothing else is found using, with every file it has (the one shown, the original kept, every size, and the backups an edit keeps), as paths relative to the uploads folder.  A picture something else uses is not listed: it travels.
 
 ```
 wp labmates stay-behind --format=json

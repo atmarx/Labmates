@@ -10,7 +10,7 @@ What the editor interface uses, and nothing else.  Everything goes through WordP
 
 `GET /wp/v2/block-renderer/labmates/roster?context=edit&attributes[…]=…&post_id={page}` is core's block renderer.  The block's own attributes go in `attributes`; anything not in `block.json` is a `400`.
 
-For a user who may manage people, the server draws **for editing**.  It decides this from who is asking and which route was called.  No attribute can turn it on.  Anyone else, and every page view, feed and plain copy, gets the public drawing.  If the editing marks below are missing, the drawing is not for editing.
+For a user who may manage people, the server draws **for editing**.  It decides this from who is asking and which route was called.  No attribute can turn it on.  Anyone else, and every page view, feed and plain copy, gets the public drawing.  If the editing-mode attributes below are missing, the drawing is not for editing.
 
 | Mark | On | Meaning |
 |---|---|---|
@@ -28,7 +28,7 @@ For a user who may manage people, the server draws **for editing**.  It decides 
 | `data-labmates-waiting="1"` | a person `li` | Published, but no record says they may be listed (see "Who is shown" below), so not on the public page.  The first child is `<p class="labmates-person__waiting">Waiting for their agreement</p>`, already translated.  Never together with `data-labmates-hidden`. |
 | `data-labmates-photo-waiting="1"` | a person's `img` | Their photo, drawn for the editor only: no record names this picture, so the public page shows their initials. |
 
-These marks are on the public page too, unchanged: `data-labmates-group` (section slug; `""` for Members, `alumni`), `data-labmates-person` (slug, which is **empty for a hidden person who was never shown**), `data-labmates-section`, `data-labmates-status` (`current`|`alumni`), `data-labmates-order` (`menu_order`), `data-labmates-field`.
+These data attributes are on the public page too, unchanged: `data-labmates-group` (section slug; `""` for Members, `alumni`), `data-labmates-person` (slug, which is **empty for a hidden person who was never shown**), `data-labmates-section`, `data-labmates-status` (`current`|`alumni`), `data-labmates-order` (`menu_order`), `data-labmates-field`.
 
 Layouts in editing mode match the visitor's.  Empty sections, hidden people and people waiting never change which section counts as "first", and never change a section's count.
 
@@ -113,7 +113,7 @@ POST /wp/v2/labmates_person  {"title":"Ada Example","status":"publish","labmates
 
 | Property | Type | Notes |
 |---|---|---|
-| `own` | boolean | The photo was uploaded for this person: a mark the server alone writes on the attachment names them (SPEC §6.21).  The attachment's parent is not the proof.  If false and there is a photo, show "This picture was already in your library.  It will not be changed, or deleted with them." |
+| `own` | boolean | The photo was uploaded for this person: its owner, which the server alone writes on the attachment, names them (SPEC §6.21).  The attachment's parent is not the proof.  If false and there is a photo, show "This picture was already in your library.  It will not be changed, or deleted with them." |
 | `checked` | boolean | The photo was checked for location data. |
 | `reason` | string | Why not: `no_photo`, `not_own` (from the library, untouched), `not_jpeg`, `io` (could not read or write), `unknown` (chosen while the plugin was off).  `""` when checked.  `attached` with `checked: true`: checked, but the file also carries something the strip does not cut and nobody looked at (content credentials, or a second picture or short video after the end of the picture).  That data is left in the file. |
 | `on_delete` | object | What would happen to **the photo they have** if they were deleted for good: `deleted` (boolean), `reason` (`""`, `no_photo`, `not_own`, `in_use`), `used_by` (`[{id, title, type}]`, where it is still used **and the current user may read it**; `id` is `0` and `title` is `site_logo`/`site_icon` for a site setting), `others` (integer: places it is used that the current user may not read, counted and not named: "and 1 other place"). |
@@ -138,13 +138,13 @@ GET /wp/v2/labmates_person/2841?context=edit&_fields=labmates_team_members
 200 {"labmates_team_members":{"still":true,"used_by":[{"id":12,"title":"Our team","type":"page"}],"others":0}}
 ```
 
-Where they came from is a mark the server alone writes when the import makes them, shown or hidden: the meta key `labmates_tm_from`, `"team:place:mark"` (the mark as in [commands.md](commands.md), "What is remembered").  No request can write it, over REST or through `meta`.  The server-side function `labmates_team_members_still_listed( $person )` answers the same object, for code that needs it.
+Where they came from is meta the server alone writes when the import makes them, shown or hidden: the key `labmates_tm_from`, `"team:place:hash"` (the hash as in [commands.md](commands.md), "What is remembered").  No request can write it, over REST or through `meta`.  The server-side function `labmates_team_members_still_listed( $person )` answers the same object, for code that needs it.
 
 ### `labmates_held` (edit context; read-only; single read only; since stage 4c)
 
-Everything held about the person (SPEC §9, "Finding what is held about someone"), as a plain text file: `{file, text}`.  `file` is their name and today's date, as `ada-example-2026-12-07.txt`; `text` opens with whom it is about and "Send this only to the person it is about, at an address you already know is theirs.", then one `Label: value` line per item: every field, shown or not; where they stand; where they appear; every picture marked as theirs and one set as theirs that is not; the agreement records, naming whoever recorded them by display name only; and, for someone brought in, where from and whether they are still in Team Members.
+Everything held about the person (SPEC §9, "Finding what is held about someone"), as a plain text file: `{file, text}`.  `file` is their name and today's date, as `ada-example-2026-12-07.txt`; `text` opens with whom it is about and "Send this only to the person it is about, at an address you already know is theirs.", then one `Label: value` line per item: every field, shown or not; where they stand; where they appear; every picture they own and one set as their photo that they do not own; the agreement records, naming whoever recorded them by display name only; and, for someone brought in, where from and whether they are still in Team Members.
 
-It is worked out **only on a `GET` of one person**: the controller leaves it out of every list and of the answer to a save (`Labmates_People_Controller::get_fields_for_response()`), so a list read never computes it.  Like every person read, it needs the right to edit that person.  Ask for it alone with `_fields=labmates_held`.  The server-side function is `labmates_held_text( $post )`; `labmates_held( $post )` gives the items.
+It is worked out **only on a `GET` of one person**: the controller leaves it out of every list and of the answer to a save (`Labmates_People_Controller::get_fields_for_response()`), so a list read never computes it.  Like every person read, it needs the right to edit that person.  Ask for it alone with `_fields=labmates_held`.  The server-side function is `labmates_personal_data_text( $post )`; `labmates_personal_data( $post )` gives the items.
 
 ```
 GET /wp/v2/labmates_person/2841?context=edit&_fields=title,labmates_held
@@ -155,7 +155,7 @@ The People list's "Download what is held about them" reads this and makes the fi
 
 ### A photo uploaded in the form, and the unfinished person
 
-A picture uploaded for a person is never loose (SPEC §6.22).  Upload with core: `POST /wp/v2/media`, always with `post` = the person's ID.  That upload is marked theirs by the server, on create only, when the uploader may edit the person (core refuses the upload otherwise).  Setting `post` on an existing picture (`POST /wp/v2/media/{id}`), or the dashboard's own form changing its parent, marks nothing.  Set the description with `alt_text`, on upload or afterwards with `POST /wp/v2/media/{id}`.
+A picture uploaded for a person is never loose (SPEC §6.22).  Upload with core: `POST /wp/v2/media`, always with `post` = the person's ID.  That upload is given them as its owner by the server, on create only, when the uploader may edit the person (core refuses the upload otherwise).  Setting `post` on an existing picture (`POST /wp/v2/media/{id}`), or the dashboard's own form changing its parent, sets no owner.  Set the description with `alt_text`, on upload or afterwards with `POST /wp/v2/media/{id}`.
 
 **Someone new is saved before their picture is uploaded**, unfinished, at the moment the first photo is on its way and not before (opening and cancelling the form writes nothing):
 
@@ -166,12 +166,12 @@ POST /wp/v2/media  (file, post=2841)
 201 {"id":55,"post":2841, …}
 ```
 
-`labmates_unfinished` (boolean, create only) saves them with WordPress's own `auto-draft` status and a stand-in title, and the server marks them `_labmates_unfinished` with when they were started.  The mark is the server's alone: no request, `meta` field or custom-fields box can write or read it, and the first save that gives them a real status removes it.  An unfinished person is seen nowhere: not on a page, not in a copy, not in the editing drawing, not in `labmates_people` counts, and not in a list that names its statuses (`status=publish,draft,pending,future,private`).  Then:
+`labmates_unfinished` (boolean, create only) saves them with WordPress's own `auto-draft` status and a stand-in title, and the server stamps them with `_labmates_unfinished`, the time they were started.  The timestamp is the server's alone: no request, `meta` field or custom-fields box can write or read it, and the first save that gives them a real status removes it.  An unfinished person is seen nowhere: not on a page, not in a copy, not in the editing drawing, not in `labmates_people` counts, and not in a list that names its statuses (`status=publish,draft,pending,future,private`).  Then:
 
 - **Save** is an ordinary save of that ID (`POST /wp/v2/labmates_person/2841` with `title`, `status`, `featured_media`, `menu_order`, …), with every agreement rule as for anyone.
 - **Cancel** (or "Discard what you typed?" → Discard) is `DELETE /wp/v2/labmates_person/2841?force=true`, which takes every picture uploaded for them (below).
 - **Save, when they are gone** (swept, or deleted elsewhere): the update answers `404` or `410`.  The form then creates the person afresh from what was typed, without the photo (and without the photo agreement), and says once: "The photo was not kept.  Choose it again."
-- **Left behind** (the tab closed): the plugin's scheduled sweep (`labmates_sweep_unfinished`, booked a day after each start) deletes for good a person only if all hold: the mark is there, it is at least 24 hours old, they are still `auto-draft`, and there is no record of either kind about them.  Their pictures go with them.  An `auto-draft` of ours without the mark (the dashboard's own "Add new" makes one) is left to WordPress's own seven-day cleanup, which takes their pictures the same way.
+- **Left behind** (the tab closed): the plugin's scheduled sweep (`labmates_sweep_unfinished`, booked a day after each start) deletes for good a person only if all hold: the timestamp is there, it is at least 24 hours old, they are still `auto-draft`, and there is no record of either kind about them.  Their pictures go with them.  An `auto-draft` of ours without the timestamp (the dashboard's own "Add new" makes one) is left to WordPress's own seven-day cleanup, which takes their pictures the same way.
 
 **Cleaned when it arrives.**  Every file of a picture uploaded for a person has its EXIF, XMP and IPTC blocks cut by the time the upload's `201` comes back, whether or not it is ever chosen: on every write of its metadata (so also each size as it is made, core's `post-process` retry, and an edit in the image editor), current photo or not.  WordPress reads the file's notes and turns the full picture upright before its first write; the original's orientation is noted before its tag goes, so each size core makes from the original is turned upright too.
 
@@ -213,7 +213,7 @@ POST   /wp/v2/labmates_person/2840  {"status":"publish","menu_order":3}   ← wh
 | `not_own` | It was a library picture, never theirs.  Kept. |
 | `no_photo` | They had none. |
 
-`outcome` is about the photo they have.  `spares` is about every other picture uploaded for them (one replaced, or uploaded and never chosen): `deleted` lists the IDs that went with them, `kept` lists each one something else is found using, as `{photo, used_by, others}`, and it is kept and loses its mark.  `labmates_keep_photo` does not apply to spares.
+`outcome` is about the photo they have.  `spares` is about every other picture uploaded for them (one replaced, or uploaded and never chosen): `deleted` lists the IDs that went with them, `kept` lists each one something else is found using, as `{photo, used_by, others}`, and it is kept and loses its owner.  `labmates_keep_photo` does not apply to spares.
 
 ```
 DELETE /wp/v2/labmates_person/2838?force=true&labmates_keep_photo=true
@@ -354,7 +354,7 @@ POST /labmates/v1/import
 | `shown` | Brought in shown, on an "already listed" record: nobody has recorded that they agreed.  In the People list they read "Shown · No agreement recorded" until someone ticks the box. |
 | `hidden` | Brought in hidden, with nothing recorded: the server could not see that they were on a public page put there by someone who may manage people. |
 | `later` | Brought in hidden, with nothing recorded, because their team had already been brought in whole: added or renamed in Team Members since, and not to be told from someone deleted here. |
-| `taken` | Pictures uploaded while editing the very team (the picture's parent), from a team whose people arrive shown, that nothing else on the site was found using and nobody else has: now marked as theirs and cleaned as an upload is (§2).  `checked` is false for one that is not a JPEG. |
+| `taken` | Pictures uploaded while editing the very team (the picture's parent), from a team whose people arrive shown, that nothing else on the site was found using and nobody else has: now owned by them and cleaned as an upload is (§2).  `checked` is false for one that is not a JPEG. |
 | `left` | Every other picture found: set as their photo and not touched, byte for byte and field for field.  A typed address is never enough.  They may still carry the place they were taken. |
 | `placed` | "Team: page" for every published page or post placing each team, whoever wrote it: the old team is still on them.  Take it off each, then delete the team in Team Members. |
 | `shown_on` | "Team: page" for each team whose people arrived shown this run, naming the pages that earned it. |
@@ -364,12 +364,12 @@ POST /labmates/v1/import
 
 ### From a page's copy (stage 4b)
 
-`POST /labmates/v1/import` with `{"page": 42}` reads the plain copy in that page's saved content (only inside our own block; marks anywhere else are not read) and brings in everyone it names who is not in this site's records.  SPEC §8, rule 2: **everyone arrives hidden, with no record of either kind**, and nothing in the request can change that.
+`POST /labmates/v1/import` with `{"page": 42}` reads the plain copy in that page's saved content (only inside our own block; `data-labmates-*` attributes anywhere else are not read) and brings in everyone it names who is not in this site's records.  SPEC §8, rule 2: **everyone arrives hidden, with no record of either kind**, and nothing in the request can change that.
 
-- **Who is "in the records".**  The copy marks each person with their address on the site that wrote it.  That proves nothing here.  Someone counts as present only if a person exists here with that address **and** the same name, in any status, the bin included.  Anyone else is absent and is brought in as someone new.  Nobody present is ever changed, and nothing named by a number in a copy (a person, a picture) is touched because the copy named it.
+- **Who is "in the records".**  The copy gives each person their slug (address) on the site that wrote it.  That proves nothing here.  Someone counts as present only if a person exists here with that address **and** the same name, in any status, the bin included.  Anyone else is absent and is brought in as someone new.  Nobody present is ever changed, and nothing named by a number in a copy (a person, a picture) is touched because the copy named it.
 - **What comes across** is what the copy showed: name, role, pronouns, blurb, links, section (one of ours with the same name, else a new one), order, and for former members the alumni line (years, where they are now).  An email address only if the copy showed one and it is a valid address exactly as written; stored and not shown.  No page of their own.  Everything is cleaned as the Team Members import cleans it, to the same lengths.
-- **Photos are never taken as theirs.**  A picture found in this site's media library (by the picture's number only when the copy's address is one of that picture's own files, else by its address) is set as their photo and left byte for byte and field for field: no mark of ours, no cleaning, and deleting them for good leaves it.  It is listed under "Photos left as they were".  The search for other uses cannot see a theme setting, a widget or another plugin's field, and a copy is whatever somebody typed, so any picture's address can be put in one.  Not found means no photo, and the list says so.  Nothing is fetched.
-- **Twice makes nobody twice, and deleted stays deleted**, by the same memory as Team Members (`docs/commands.md`), with its own source word: the mark is the HMAC of `copy`, the name as brought in (lower case) and which of that name in the page's copy it is.  Not the page: the same person in two pages' copies is one person.  A Team Members entry and a copy entry of the same name are two.
+- **Photos are never taken as theirs.**  A picture found in this site's media library (by the picture's number only when the copy's address is one of that picture's own files, else by its address) is set as their photo and left byte for byte and field for field: no owner set, no cleaning, and deleting them for good leaves it.  It is listed under "Photos left as they were".  The search for other uses cannot see a theme setting, a widget or another plugin's field, and a copy is whatever somebody typed, so any picture's address can be put in one.  Not found means no photo, and the list says so.  Nothing is fetched.
+- **Twice makes nobody twice, and deleted stays deleted**, by the same memory as Team Members (`docs/commands.md`), with its own source word: the hash is the HMAC of `copy`, the name as brought in (lower case) and which of that name in the page's copy it is.  Not the page: the same person in two pages' copies is one person.  A Team Members entry and a copy entry of the same name are two.
 - **A copy not read whole** (a hand-edit the HTML reader stops at): who was read before that point is brought in, and the list says the page was not read to the end.
 - At most 100 a call, as above.
 

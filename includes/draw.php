@@ -3,9 +3,11 @@
  * The one drawing of a roster, used by the live page and the plain copy alike
  * (SPEC §4, §10), to the picture in design/.
  *
- * Every value is escaped here, for every role.  Each person and each field is
- * marked with what it is (data-labmates-*), so a copy can be read back; the
- * marks are the same on the live page.
+ * Every value is escaped here, for every role.  Each person and each field
+ * carries data attributes (data-labmates-*) saying what it is, so a copy can
+ * be read back (read.php); they are the same on the live page.  Editing mode
+ * adds a few more for the editor (labmates_editing_data_attributes()).
+ * Hooks nothing and owns no options.
  *
  * @package Labmates
  */
@@ -69,17 +71,18 @@ function labmates_removal_line( $page ) {
 }
 
 /**
- * The marks editing mode adds to a section or a person, so the interface can
- * act on them: its term or post ID, and whether it is empty or hidden.  None
- * outside editing mode.
+ * The data attributes editing mode adds to a section or a person, so the
+ * interface can act on them: its term or post ID, and whether it is empty
+ * or hidden.  None outside editing mode.
  *
  * @param array $options Checked options.
- * @param array $marks   Mark name => value; a false value is left out.
+ * @param array $data    Name after data-labmates- => value; a false value is
+ *                       left out.
  * @return string
  */
-function labmates_draw_marks( $options, $marks ) {
+function labmates_editing_data_attributes( $options, $data ) {
 	$html = '';
-	foreach ( empty( $options['editing'] ) ? array() : array_filter( $marks, static fn( $v ) => false !== $v ) as $name => $value ) {
+	foreach ( empty( $options['editing'] ) ? array() : array_filter( $data, static fn( $v ) => false !== $v ) as $name => $value ) {
 		$html .= sprintf( ' data-labmates-%s="%s"', $name, esc_attr( (string) $value ) );
 	}
 	return $html;
@@ -109,13 +112,14 @@ function labmates_draw_group( $group, $options ) {
 	} else {
 		$body = labmates_draw_list( $group, $group['people'], $level + 1, $options );
 	}
-	$id    = labmates_unique_id( 'labmates-s-' . ( '' === $group['slug'] ? 'members' : $group['slug'] ), true );
-	$marks = array(
+	$id   = labmates_unique_id( 'labmates-s-' . ( '' === $group['slug'] ? 'members' : $group['slug'] ), true );
+	$data = array(
 		'term'          => $group['alumni'] ? false : $group['term'],
 		'empty'         => $group['people'] ? false : 1,
 		// Alumni drawn as a list show no photos.  How many of them would show
 		// one as cards, for the editor's quiet line under the list (SPEC
-		// §13.7); a mark, so editing mode only, never the page or the copy.
+		// §13.7); a data attribute, so editing mode only, never the page or
+		// the copy.
 		'alumni-photos' => $group['alumni'] && 'list' === $group['layout'] ? labmates_alumni_photos( $group['people'] ) : false,
 	);
 	return sprintf(
@@ -126,7 +130,7 @@ function labmates_draw_group( $group, $options ) {
 		$level,
 		labmates_text( $group['name'] ),
 		$body,
-		labmates_draw_marks( $options, $marks )
+		labmates_editing_data_attributes( $options, $data )
 	);
 }
 
@@ -225,7 +229,7 @@ function labmates_draw_person( $person, $layout, $level, $options ) {
 	}
 
 	$hidden  = 'publish' !== $person->post_status;
-	$waiting = ! $hidden && '' === labmates_listing( $person );
+	$waiting = ! $hidden && '' === labmates_listing_basis( $person );
 	// Last, under the name: the editor's toolbar sits at a person's top corner
 	// and would cover a label put there.
 	if ( $hidden && $editing ) {
@@ -235,7 +239,7 @@ function labmates_draw_person( $person, $layout, $level, $options ) {
 	}
 	$term   = labmates_section_of( $person );
 	$anchor = labmates_unique_id( $person->post_name, false );
-	$marks  = array(
+	$data   = array(
 		'id'      => $id,
 		'hidden'  => $hidden ? 1 : false,
 		'waiting' => $waiting ? 1 : false,
@@ -248,7 +252,7 @@ function labmates_draw_person( $person, $layout, $level, $options ) {
 		$alumni ? 'alumni' : 'current',
 		(int) $person->menu_order,
 		implode( "\n", array_filter( $parts ) ),
-		labmates_draw_marks( $options, $marks ),
+		labmates_editing_data_attributes( $options, $data ),
 		$level ? 'li' : 'div'
 	);
 }
@@ -273,7 +277,7 @@ function labmates_draw_text( $field, $value, $tag = 'p' ) {
  *
  * A photo is drawn only if a record names that very picture (SPEC §6.20);
  * otherwise they are drawn as someone with none.  Editing mode draws it
- * anyway, marked data-labmates-photo-waiting, for the interface to explain.
+ * anyway, with data-labmates-photo-waiting, for the interface to explain.
  *
  * @param WP_Post $person  The person.
  * @param array   $options Checked options; 'copy' set when drawing the copy.
@@ -351,7 +355,7 @@ function labmates_initials( $name ) {
 /**
  * What a former member was, and their years: "PhD 2019–2024".  A role that
  * already says the years ("PhD 2024", left 2024) is not followed by them
- * again; the years' mark stays, empty, for a copy to be read back from.
+ * again; the years' element stays, empty, for a copy to be read back from.
  *
  * @param string $role   Their role line.
  * @param int    $joined Year joined, or 0.

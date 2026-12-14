@@ -177,7 +177,7 @@ class Labmates_People_Controller extends WP_REST_Posts_Controller {
 	}
 
 	/**
-	 * What is held about someone (labmates_held()) is worked out on a
+	 * What is held about someone (labmates_personal_data()) is worked out on a
 	 * single read and nowhere else: not for a list, and not in the answer
 	 * to a save.
 	 *

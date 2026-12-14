@@ -20,7 +20,7 @@ class Test_Held extends Labmates_TestCase {
 	 * @return string
 	 */
 	private function text( $id ) {
-		return labmates_held_text( get_post( $id ) );
+		return labmates_personal_data_text( get_post( $id ) );
 	}
 
 	/**
@@ -90,7 +90,7 @@ class Test_Held extends Labmates_TestCase {
 	 * forgotten fails here.  Shown or not.
 	 */
 	public function test_every_field_is_in_the_record() {
-		$said = labmates_held_fields();
+		$said = labmates_personal_data_fields();
 		foreach ( array_keys( labmates_person_fields() ) as $key ) {
 			$this->assertArrayHasKey( $key, $said, "$key is not said in the record" );
 		}

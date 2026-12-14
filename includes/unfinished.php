@@ -107,7 +107,7 @@ function labmates_sweep_unfinished() {
 		$started = (int) get_post_meta( $id, '_labmates_unfinished', true );
 		if ( $started > $cut ) {
 			$next = $next ? min( $next, $started ) : $started;
-		} elseif ( '' === labmates_listing( $id ) ) {
+		} elseif ( '' === labmates_listing_basis( $id ) ) {
 			wp_delete_post( $id, true );
 		}
 	}
