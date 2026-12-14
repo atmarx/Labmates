@@ -23,7 +23,7 @@
 
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
-foreach ( array( 'model', 'copy', 'own-page', 'bring-in', 'elsewhere' ) as $labmates_file ) {
+foreach ( array( 'model', 'copy', 'own-page', 'import', 'elsewhere' ) as $labmates_file ) {
 	require_once __DIR__ . "/includes/$labmates_file.php";
 }
 array_map( 'delete_option', labmates_own_options() );

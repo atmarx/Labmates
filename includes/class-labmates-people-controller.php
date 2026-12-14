@@ -147,7 +147,7 @@ class Labmates_People_Controller extends WP_REST_Posts_Controller {
 		}
 		$fate   = labmates_photo_removal( $post );
 		$spares = labmates_photo_spares( $post->ID );
-		$team   = labmates_tm_still_listed( $post ); // Read before their mark goes with them.
+		$team   = labmates_team_members_still_listed( $post ); // Read before their labmates_tm_from meta goes with them.
 		$keep   = (bool) $request['labmates_keep_photo'];
 		// The editor's choice is about the photo they see, and only that one.
 		$choice = static fn( $delete, $photo ) => $photo === $fate['photo'] ? false : $delete;

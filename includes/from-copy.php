@@ -2,9 +2,14 @@
 /**
  * People read back out of a page's plain copy (SPEC §10) who are not in
  * this site's records: a page brought in from another site, or a site that
- * lost its people.  Brought in by the import's own machinery (bring-in.php),
+ * lost its people.  Brought in by the import's own machinery (import.php),
  * always hidden, with no record of either kind (SPEC §8, rule 2): a copy is
  * whatever somebody typed into a page.
+ *
+ * Of the three copy files: copy.php writes copies; read.php reads one
+ * copy's markup back; this file reads a whole page's copies and decides
+ * who in them is not in the records.  It hooks nothing and owns no
+ * options.
  *
  * @package Labmates
  */
@@ -53,20 +58,23 @@ function labmates_known_people() {
 }
 
 /**
- * Everyone in a page's copy not in the records and not brought in before,
- * in the import's own shape (labmates_import_pending()).
+ * The candidates in a page's copy: everyone not in the records and not
+ * brought in before, in the import's own shape
+ * (labmates_import_candidates()), without its teams.
  *
  * @param array $memory From labmates_import_memory().
  * @param int   $page   The page.
- * @return array{0:array[],1:array[],2:bool} Waiting, skipped, read whole.
+ * @return array{candidates:array[],skipped:array[],complete:bool} The
+ *               people to bring in; those that cannot be, with why; and
+ *               whether the copy was read to the end.
  */
-function labmates_copy_pending( $memory, $page ) {
-	$read     = labmates_page_copy( $page );
-	$known    = labmates_known_people();
-	$sections = array_column( $read['sections'], 'name', 'slug' );
-	$waiting  = array();
-	$skipped  = array();
-	$names    = array();
+function labmates_copy_candidates( $memory, $page ) {
+	$read       = labmates_page_copy( $page );
+	$known      = labmates_known_people();
+	$sections   = array_column( $read['sections'], 'name', 'slug' );
+	$candidates = array();
+	$skipped    = array();
+	$names      = array();
 	// A section is named by its heading; one not drawn (only alumni in it) by its slug, if one here has it.
 	$here = static fn( $slug ) => '' !== $slug && get_term_by( 'slug', $slug, 'labmates_section' ) ? get_term_by( 'slug', $slug, 'labmates_section' )->name : '';
 	foreach ( $read['people'] as $i => $found ) {
@@ -86,8 +94,8 @@ function labmates_copy_pending( $memory, $page ) {
 		if ( isset( $known[ $found['slug'] . "\n" . $name ] ) || isset( $memory['seen'][ $hash ] ) ) {
 			continue;
 		}
-		$text      = static fn( $key ) => labmates_import_text( $fields[ $key ] ?? '', 200 );
-		$waiting[] = array(
+		$text         = static fn( $key ) => labmates_import_text( $fields[ $key ] ?? '', 200 );
+		$candidates[] = array(
 			'team'  => array(
 				'id'     => 'copy:' . $found['section'],
 				'name'   => labmates_import_text( $sections[ $found['section'] ] ?? $here( $found['section'] ), 200 ),
@@ -115,7 +123,11 @@ function labmates_copy_pending( $memory, $page ) {
 			),
 		);
 	}
-	return array( $waiting, $skipped, $read['complete'] );
+	return array(
+		'candidates' => $candidates,
+		'skipped'    => $skipped,
+		'complete'   => $read['complete'],
+	);
 }
 
 /**
@@ -132,12 +144,12 @@ function labmates_page_stranger_count( $page ) {
 }
 
 /**
- * How many people a page's copy holds who are not in the records and were
- * never brought in, for the roster in the editor.
+ * How many candidates a page's copy holds: people not in the records who
+ * were never brought in, for the roster in the editor.
  *
  * @param int $page The page.
  * @return int
  */
-function labmates_copy_waiting( $page ) {
-	return $page && has_block( 'labmates/roster', (int) $page ) ? count( labmates_copy_pending( labmates_import_memory(), $page )[0] ) : 0;
+function labmates_copy_candidate_count( $page ) {
+	return $page && has_block( 'labmates/roster', (int) $page ) ? count( labmates_copy_candidates( labmates_import_memory(), $page )['candidates'] ) : 0;
 }

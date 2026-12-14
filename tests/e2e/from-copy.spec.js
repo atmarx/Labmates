@@ -35,7 +35,7 @@ function strangers( pageId, layout = 'auto' ) {
  */
 const waiting = ( pageId ) =>
 	Number(
-		wp( 'eval', `echo labmates_copy_waiting( ${ pageId } );` )
+		wp( 'eval', `echo labmates_copy_candidate_count( ${ pageId } );` )
 			.trim()
 			.split( '\n' )
 			.pop()

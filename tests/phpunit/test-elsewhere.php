@@ -265,7 +265,7 @@ class Test_Elsewhere extends Labmates_TestCase {
 		$other = $this->holding( $this->elsewhere( array( 'Uma Example', 'Wen Example' ) ) );
 		labmates_queue_redraw();
 		$this->assertStringContainsString( 'Wen Example', $this->copy_in( $other ), 'Wen is not in the records: kept' );
-		$this->assertSame( 0, labmates_copy_waiting( $other ), 'and not waiting: deleted for good stays deleted' );
+		$this->assertSame( 0, labmates_copy_candidate_count( $other ), 'and not waiting: deleted for good stays deleted' );
 
 		labmates_import( array( 'page' => $other ) );
 		$copy = $this->copy_in( $other );

@@ -20,6 +20,8 @@
  */
 import { personPath } from './api';
 
+// The spacing between order numbers.  The import spaces the people it
+// brings in the same way (LABMATES_ORDER_GAP, includes/import.php).
 export const GAP = 1024;
 
 /**

@@ -57,8 +57,8 @@ function labmates_render_roster( $attributes, $content = '' ) {
 		$data_attributes = ' data-labmates-editing="1"' . ( labmates_removal_page( $attributes ) ? '' : ' data-labmates-removal="missing"' )
 			. ( is_array( $needed ) && ! empty( $needed['gave_up'] ) ? ' data-labmates-redraw="gave-up"' : '' );
 		// The empty roster offers the import (design/editing.md §8).
-		$waiting          = str_contains( $inner, 'data-labmates-id=' ) ? 0 : labmates_import_waiting();
-		$data_attributes .= $waiting ? ' data-labmates-import="' . (int) $waiting . '"' : '';
+		$import_count     = str_contains( $inner, 'data-labmates-id=' ) ? 0 : labmates_import_candidate_count();
+		$data_attributes .= $import_count ? ' data-labmates-import="' . (int) $import_count . '"' : '';
 		// Three counts of people in this page's own copy who are not in the
 		// records, which overlap.  from-page: those who could still be
 		// brought in (from-copy.php).  strangers: those named by copies the
@@ -67,7 +67,7 @@ function labmates_render_roster( $attributes, $content = '' ) {
 		// was at the first run.
 		$page   = (int) get_the_ID();
 		$counts = array(
-			'from-page' => labmates_copy_waiting( $page ),
+			'from-page' => labmates_copy_candidate_count( $page ),
 			'strangers' => $page ? labmates_page_stranger_count( $page ) : 0,
 			// Counted now, not as in the snapshot: some may since be in the records.
 			'as-was'    => $page && labmates_first_run_stranger_count( $page ) ? labmates_page_stranger_count( $page ) : 0,

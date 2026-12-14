@@ -444,7 +444,7 @@ class Test_Import extends Labmates_TestCase {
 		$first = labmates_import();
 		$this->assertCount( 3, $first['shown'], 'two people may share a name' );
 		$this->assertSame( 3, $this->people() );
-		$this->assertSame( 0, labmates_import_waiting() );
+		$this->assertSame( 0, labmates_import_candidate_count() );
 
 		$again = labmates_import();
 		$this->assertSame( array(), $again['shown'] );
@@ -492,7 +492,7 @@ class Test_Import extends Labmates_TestCase {
 		$this->assertSame( array( 'Mo Example', 'Ned Example' ), $list['shown'], 'it says what would happen' );
 		$this->assertSame( 'Mo Example', $list['taken'][0]['person'] );
 		$this->assertTrue( $list['dry'] );
-		$this->assertSame( 2, labmates_import_waiting() );
+		$this->assertSame( 2, labmates_import_candidate_count() );
 	}
 
 	/**
@@ -1104,7 +1104,7 @@ class Test_Import extends Labmates_TestCase {
 			'used_by' => array(),
 			'others'  => 0,
 		);
-		$this->assertSame( $still, labmates_tm_still_listed( $ids[0] ) );
+		$this->assertSame( $still, labmates_team_members_still_listed( $ids[0] ) );
 		$this->assertSame( $still, $said( $ids[0] ) );
 
 		// Bo's entry is gone from the team; Di's team is gone; Eve was never imported.

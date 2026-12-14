@@ -138,7 +138,7 @@ GET /wp/v2/labmates_person/2841?context=edit&_fields=labmates_team_members
 200 {"labmates_team_members":{"still":true,"used_by":[{"id":12,"title":"Our team","type":"page"}],"others":0}}
 ```
 
-Where they came from is a mark the server alone writes when the import makes them, shown or hidden: the meta key `labmates_tm_from`, `"team:place:mark"` (the mark as in [commands.md](commands.md), "What is remembered").  No request can write it, over REST or through `meta`.  The server-side function `labmates_tm_still_listed( $person )` answers the same object, for code that needs it.
+Where they came from is a mark the server alone writes when the import makes them, shown or hidden: the meta key `labmates_tm_from`, `"team:place:mark"` (the mark as in [commands.md](commands.md), "What is remembered").  No request can write it, over REST or through `meta`.  The server-side function `labmates_team_members_still_listed( $person )` answers the same object, for code that needs it.
 
 ### `labmates_held` (edit context; read-only; single read only; since stage 4c)
 
@@ -317,7 +317,7 @@ If teachPress throws, warns, fails a query or answers in a shape we do not know,
 
 ## 6. Bringing people in from Team Members (stage 4a)
 
-Team Members is another plugin; sites move from it to this one.  Its data is read through WordPress's own functions and never written, whether or not Team Members is running.  The rules for who arrives shown are SPEC §8, 1 to 7; what counts as "on a public page" is written down in `includes/import.php`, the one file that names Team Members' things.  The same import runs from the command line: [docs/commands.md](commands.md).
+Team Members is another plugin; sites move from it to this one.  Its data is read through WordPress's own functions and never written, whether or not Team Members is running.  The rules for who arrives shown are SPEC §8, 1 to 7; what counts as "on a public page" is written down in `includes/team-members.php`, the one file that names Team Members' things.  The same import runs from the command line: [docs/commands.md](commands.md).
 
 ### `POST /labmates/v1/import`
 

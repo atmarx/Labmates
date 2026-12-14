@@ -296,8 +296,9 @@ function labmates_person_fields() {
 		// "team:place" there (labmates_record_already_listed()).
 		'labmates_listed_ok_source' => array_merge( $text, $server ),
 		'labmates_listed_ok_entry'  => array_merge( $text, $server ),
-		// Where someone brought in from Team Members came from, shown or hidden:
-		// "team:place:mark", the mark as labmates_import_hash() (bring-in.php).
+		// Where someone brought in from Team Members ("tm") came from, shown or
+		// hidden: "team:place:hash", the hash as labmates_import_hash()
+		// (import.php).
 		'labmates_tm_from'          => array_merge( $text, $server ),
 		// The photo agreed to, by its attachment ID: a new photo asks again.
 		'labmates_photo_ok'         => array_merge( $number, $server ),

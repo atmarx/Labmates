@@ -155,7 +155,7 @@ function labmates_held( $person ) {
 		$team = get_post( (int) $from[0] );
 		/* translators: 1: a team's name; 2: a place in it, counted from 1. */
 		$add( __( 'Brought in from', 'labmates' ), sprintf( __( 'Team Members, the team “%1$s”, place %2$d', 'labmates' ), $team ? $team->post_title : __( 'no longer there', 'labmates' ), (int) $from[1] ) );
-		$still = labmates_tm_still_listed( $person );
+		$still = labmates_team_members_still_listed( $person );
 		$where = labmates_held_places( $still['used_by'], $still['others'] );
 		/* translators: %s: pages, as "About us". */
 		$add( __( 'Still in Team Members', 'labmates' ), $still['still'] ? ( $where ? sprintf( __( 'yes, on %s.', 'labmates' ), str_replace( array( '“', '”' ), '', $where ) ) : __( 'yes.', 'labmates' ) ) . '  ' . __( 'This plugin does not hold or change that entry.', 'labmates' ) : __( 'no', 'labmates' ) );

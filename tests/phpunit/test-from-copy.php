@@ -150,7 +150,7 @@ class Test_From_Copy extends Labmates_TestCase {
 		$this->person( 'Di Example', 'staff' );
 		$before = count( $this->everyone() );
 
-		$this->assertSame( 4, labmates_copy_waiting( $page ), 'Ann, Bo, Ed and Flo' );
+		$this->assertSame( 4, labmates_copy_candidate_count( $page ), 'Ann, Bo, Ed and Flo' );
 		$list = labmates_import( array( 'page' => $page ) );
 		$this->assertSame( array( 'Ann Example', 'Bo Example', 'Ed Example', 'Flo Example' ), $list['hidden'] );
 		$this->assertCount( $before + 4, $this->everyone() );
@@ -366,7 +366,7 @@ class Test_From_Copy extends Labmates_TestCase {
 		$this->assertFalse( get_option( 'labmates_imported' ) );
 
 		labmates_import( array( 'page' => $page ) );
-		$this->assertSame( 0, labmates_copy_waiting( $page ) );
+		$this->assertSame( 0, labmates_copy_candidate_count( $page ) );
 		$this->assertSame( array(), labmates_import( array( 'page' => $page ) )['hidden'] );
 		wp_delete_post( $this->made( 'Rae Example' )->ID, true );
 		$this->assertSame( array(), labmates_import( array( 'page' => $page ) )['hidden'] );
@@ -374,7 +374,7 @@ class Test_From_Copy extends Labmates_TestCase {
 		$this->assertCount( 1, $this->everyone() );
 
 		// The same people on a second page are the same people.
-		$this->assertSame( 0, labmates_copy_waiting( $this->holding( '<ul>' . $this->li( 'sol', $this->named( 'Sol Example' ) ) . '</ul>' ) ) );
+		$this->assertSame( 0, labmates_copy_candidate_count( $this->holding( '<ul>' . $this->li( 'sol', $this->named( 'Sol Example' ) ) . '</ul>' ) ) );
 	}
 
 	/**
@@ -477,6 +477,6 @@ class Test_From_Copy extends Labmates_TestCase {
 		$this->assertStringNotContainsString( 'data-labmates-from-page', $draw( $page ) );
 
 		$converted = $this->holding( '<h2>Staff</h2><ul><li><h3>Bea Example</h3><p>Role</p></li></ul>' );
-		$this->assertSame( 0, labmates_copy_waiting( $converted ) );
+		$this->assertSame( 0, labmates_copy_candidate_count( $converted ) );
 	}
 }

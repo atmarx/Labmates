@@ -153,7 +153,7 @@ function labmates_register_fields() {
 		'labmates_person',
 		'labmates_team_members',
 		array(
-			'get_callback' => static fn( $data ) => current_user_can( 'edit_post', (int) $data['id'] ) ? labmates_tm_still_listed( (int) $data['id'] ) : null,
+			'get_callback' => static fn( $data ) => current_user_can( 'edit_post', (int) $data['id'] ) ? labmates_team_members_still_listed( (int) $data['id'] ) : null,
 			'schema'       => $object(
 				__( 'Whether someone brought in from Team Members is still there, and the pages that still show that team.', 'labmates' ),
 				array(

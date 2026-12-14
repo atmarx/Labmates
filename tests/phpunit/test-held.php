@@ -218,7 +218,7 @@ class Test_Held extends Labmates_TestCase {
 			$this->assertStringNotContainsString( $theirs, $text );
 		}
 		$this->assertStringNotContainsString( 'Di Example', $this->text( $other ) );
-		$this->assertSame( $page, labmates_tm_still_listed( $di )['used_by'][0]['id'] );
+		$this->assertSame( $page, labmates_team_members_still_listed( $di )['used_by'][0]['id'] );
 		unset( $team );
 	}
 
