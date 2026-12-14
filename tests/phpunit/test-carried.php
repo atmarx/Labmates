@@ -30,7 +30,7 @@ class Test_Labmates_Carried extends Labmates_TestCase {
 		$ada  = $this->person( 'Ada Testperson', 'staff' );
 		$page = $this->page();
 		labmates_redraw_copies();
-		labmates_mark_stale(); // Request A's own change.
+		labmates_queue_redraw(); // Request A's own change.
 		$this->assertNotFalse( get_option( 'labmates_redraw_pending' ) );
 
 		$b = static function ( $takes ) use ( $ada ) {
@@ -41,16 +41,16 @@ class Test_Labmates_Carried extends Labmates_TestCase {
 				// Request B: its change, which A's rows predate, then its record.
 				$wpdb->update( $wpdb->posts, array( 'post_title' => 'Ada Renamed' ), array( 'ID' => $ada ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- another request's write.
 				clean_post_cache( $ada );
-				labmates_owe_redraw();
+				labmates_record_redraw_needed();
 			}
 			return $takes;
 		};
 		add_filter( 'labmates_takes_copy', $b );
-		labmates_redraw_if_stale(); // Request A's end.
+		labmates_redraw_at_shutdown(); // Request A's end.
 		remove_filter( 'labmates_takes_copy', $b );
 
 		$this->assertNotFalse( get_option( 'labmates_redraw_pending' ), 'B\'s record survives A\'s clear' );
-		labmates_resume_pending_redraw(); // The next signed-in request.
+		labmates_resume_needed_redraw(); // The next signed-in request.
 		$this->assertStringContainsString( 'Ada Renamed', $this->stored( $page ) );
 		$this->assertFalse( get_option( 'labmates_redraw_pending' ), 'and that one clears it' );
 	}

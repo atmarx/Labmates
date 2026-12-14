@@ -37,13 +37,14 @@ function labmates_site_mark() {
 }
 
 /**
- * A removed name as the owed redraw remembers it until it is done.
+ * A removed name as the record of a needed redraw keeps it, until a redraw
+ * has finished cleanly.
  *
  * @param string $name A name.
  * @return string
  */
 function labmates_removal_key( $name ) {
-	return substr( hash_hmac( 'sha256', mb_strtolower( $name ), wp_salt( 'auth' ) ), 0, 32 ); // Keyed: it can outlive the person while a redraw is owed.
+	return substr( hash_hmac( 'sha256', mb_strtolower( $name ), wp_salt( 'auth' ) ), 0, 32 ); // Keyed: it can outlive the person while a redraw is needed.
 }
 
 /**
@@ -52,24 +53,24 @@ function labmates_removal_key( $name ) {
  *
  * @return array<string,int>
  */
-function labmates_removals_owed() {
-	$owed = get_option( 'labmates_redraw_pending' );
-	return is_array( $owed ) && is_array( $owed['removed'] ?? null ) ? $owed['removed'] : array();
+function labmates_removals_awaiting_redraw() {
+	$needed = get_option( LABMATES_REDRAW_NEEDED_OPTION );
+	return is_array( $needed ) && is_array( $needed['removed'] ?? null ) ? $needed['removed'] : array();
 }
 
 /**
- * Writes down that someone was removed, with the redraw it owes.  By name:
+ * Records that someone was removed, and that a redraw is needed.  By name:
  * at a retry they may be gone from the records, and must not read as a
  * stranger then; and a copy that names them under another address loses
  * them too.
  *
  * @param WP_Post $person The person.
  */
-function labmates_owe_removal( $person ) {
+function labmates_record_removal( $person ) {
 	$name = labmates_import_text( $person->post_title, 200 );
 	if ( '' !== $name ) {
-		labmates_owe_redraw( labmates_removal_key( $name ) );
-		labmates_copies_stale( true );
+		labmates_record_redraw_needed( labmates_removal_key( $name ) );
+		labmates_redraw_this_request( true );
 		update_option( 'labmates_removed_lately', 1, false ); // Read once, by the words said after a removal.
 	}
 }
@@ -88,7 +89,7 @@ function labmates_copy_keep( $inner, $force = false ) {
 	if ( $force || str_contains( $inner, ' data-labmates-site="' . labmates_site_mark() . '"' ) || ! str_contains( $inner, 'data-labmates-person' ) ) {
 		return 0;
 	}
-	$removed = labmates_removals_owed();
+	$removed = labmates_removals_awaiting_redraw();
 	$known   = labmates_copy_known();
 	$lack    = 0;
 	$gone    = false;
@@ -154,7 +155,7 @@ function labmates_note_first_run() {
  * For a visitor: a page on the note whose copy is still the one noted is
  * shown as it was, then this site's own line for asking to be removed (the
  * copy's own may point at the other site).  Nothing is parsed: the note, and
- * one digest.  Not while a removal's redraw is owed.
+ * one digest.  Not while a removal is still awaiting its redraw.
  *
  * Printed as WordPress prints a static block's content, untouched: it is the
  * page's own stored content, which passed WordPress's filtering for whoever
@@ -168,7 +169,7 @@ function labmates_note_first_run() {
 function labmates_as_was( $content, $attributes ) {
 	$note = get_option( 'labmates_first_run' );
 	$page = (int) get_the_ID();
-	if ( empty( $note[ $page ] ) || ! isset( $note[ $page ][ hash( 'sha256', $content ) ] ) || labmates_removals_owed() ) {
+	if ( empty( $note[ $page ] ) || ! isset( $note[ $page ][ hash( 'sha256', $content ) ] ) || labmates_removals_awaiting_redraw() ) {
 		return '';
 	}
 	$removal = labmates_removal_page( $attributes );
@@ -183,7 +184,7 @@ function labmates_as_was( $content, $attributes ) {
  */
 function labmates_as_was_count( $page ) {
 	$noted = get_option( 'labmates_first_run' )[ $page ] ?? array();
-	return $noted && ! labmates_removals_owed() ? array_sum( array_intersect_key( $noted, labmates_copy_digests( (string) get_post_field( 'post_content', $page, 'raw' ) ) ) ) : 0;
+	return $noted && ! labmates_removals_awaiting_redraw() ? array_sum( array_intersect_key( $noted, labmates_copy_digests( (string) get_post_field( 'post_content', $page, 'raw' ) ) ) ) : 0;
 }
 
 /**
@@ -333,13 +334,13 @@ function labmates_watch_elsewhere() {
 		'transition_post_status',
 		static function ( $now, $was, $post ) {
 			if ( 'labmates_person' === $post->post_type && 'publish' !== $now && $now !== $was && ! in_array( $was, array( 'new', 'auto-draft' ), true ) ) {
-				labmates_owe_removal( $post );
+				labmates_record_removal( $post );
 			}
 		},
 		10,
 		3
 	);
-	add_action( 'before_delete_post', static fn( $id, $post ) => 'labmates_person' === $post->post_type && labmates_owe_removal( $post ), 10, 2 );
+	add_action( 'before_delete_post', static fn( $id, $post ) => 'labmates_person' === $post->post_type && labmates_record_removal( $post ), 10, 2 );
 	add_action( 'admin_notices', 'labmates_elsewhere_notice' );
 	add_action( 'load-edit.php', 'labmates_elsewhere_search_words' );
 }

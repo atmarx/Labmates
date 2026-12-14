@@ -52,7 +52,7 @@ class Test_From_Copy extends Labmates_TestCase {
 			wp_delete_post( $id, true );
 		}
 		delete_option( 'labmates_imported' );
-		labmates_copies_stale( false );
+		labmates_redraw_this_request( false );
 	}
 
 	/**

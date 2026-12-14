@@ -10,6 +10,25 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
+ * Option: the record that a redraw is still needed, kept across requests so
+ * a request that dies does not lose it.  Stored as "redraw_pending".
+ */
+const LABMATES_REDRAW_NEEDED_OPTION = 'labmates_redraw_pending';
+
+/**
+ * Option: the redraw token, a value rewritten with every recorded change, so
+ * a redraw that started before the change does not clear the record of it.
+ * Stored as "redraw_mark".
+ */
+const LABMATES_REDRAW_TOKEN_OPTION = 'labmates_redraw_mark';
+
+/**
+ * Scheduled event: a retry of a needed redraw, booked when only a visitor
+ * is there to notice it.  Stored by WordPress under this hook name.
+ */
+const LABMATES_REDRAW_RETRY_EVENT = 'labmates_redraw_owed';
+
+/**
  * The copy as it goes inside a block.
  *
  * @param array $attributes Block attributes.
@@ -119,8 +138,9 @@ function labmates_takes_copy( $post_type ) {
  * revision of such content, none, so a person removed on request does not
  * live on in a page's history.
  *
- * A copy written elsewhere and kept, or a page on the first run's note,
- * asks for the end-of-request redraw, which keeps their lists.
+ * When the save keeps a copy written elsewhere, or the page is in the
+ * first-run snapshot, a redraw is queued as well: only a redraw brings the
+ * People screen's lists of such pages up to date (labmates_after_redraw()).
  *
  * @param array $data    Slashed post data about to be written.
  * @param array $postarr The post as given, for its ID.
@@ -136,7 +156,7 @@ function labmates_copy_on_save( $data, $postarr = array() ) {
 	$kept                 = array();
 	$data['post_content'] = wp_slash( labmates_put_copies( wp_unslash( $data['post_content'] ), $revision, isset( get_option( 'labmates_adopted', array() )[ $id ] ), $kept ) );
 	if ( $kept || isset( get_option( 'labmates_first_run', array() )[ $id ] ) ) {
-		labmates_mark_stale();
+		labmates_queue_redraw();
 	}
 	return $data;
 }
@@ -166,103 +186,106 @@ function labmates_revision_changed( $changed, $revision, $post ) {
 }
 
 /**
- * Whether the copies are out of date in this request.  Marking them so asks
- * for one redraw at the end of the request, however many changes the
- * request makes.  Memory only; labmates_mark_stale() also writes it down.
+ * Whether a redraw is queued for the end of this request.  However many
+ * changes a request makes, it redraws once.  Memory only;
+ * labmates_queue_redraw() also records the need in the database.
  *
- * @param bool|null $stale Mark (true) or clear (false); null only asks.
- * @return bool Whether they were stale before this call.
+ * @param bool|null $queued Queue (true) or cancel (false); null only asks.
+ * @return bool Whether one was queued before this call.
  */
-function labmates_copies_stale( $stale = null ) {
+function labmates_redraw_this_request( $queued = null ) {
 	static $is = false;
 	$was       = $is;
-	if ( null !== $stale ) {
-		$is = (bool) $stale;
-		if ( $is && ! has_action( 'shutdown', 'labmates_redraw_if_stale' ) ) {
-			add_action( 'shutdown', 'labmates_redraw_if_stale' );
+	if ( null !== $queued ) {
+		$is = (bool) $queued;
+		if ( $is && ! has_action( 'shutdown', 'labmates_redraw_at_shutdown' ) ) {
+			add_action( 'shutdown', 'labmates_redraw_at_shutdown' );
 		}
 	}
 	return $was;
 }
 
 /**
- * Marks the copies out of date, and writes down that a redraw is owed
- * (SPEC §6.19), so a request that dies before its end does not lose it.
- * Written once per request, not once per change.  A change also ends a
- * give-up: something is different, so it is worth trying again.  For use as
- * a hook callback.
+ * Something a roster shows has changed.  Queues a redraw for the end of
+ * this request and, the first time in a request, records that one is
+ * needed (SPEC §6.19), so a request that dies before its end does not lose
+ * it.  Recording it also ends a give-up: something is different, so it is
+ * worth trying again.  Used as a hook callback.
  */
-function labmates_mark_stale() {
-	if ( ! labmates_copies_stale( true ) ) {
-		labmates_owe_redraw();
+function labmates_queue_redraw() {
+	$already_queued = labmates_redraw_this_request( true );
+	if ( ! $already_queued ) {
+		labmates_record_redraw_needed();
 	}
 }
 
 /**
- * Writes down that a redraw is owed, and a fresh mark: a redraw that read
- * the pages before this change will see the mark has moved and not clear
- * the record (labmates_clear_owed()).  A removal's name goes in the record
- * first, so it is cleared only by a redraw that saw it (labmates_copy_keep()).
+ * Records that a redraw is needed, and writes a new redraw token.  A redraw
+ * that read the pages before this change will find the token changed, and
+ * leaves the record in place (labmates_clear_redraw_needed()).  A removal's
+ * name key goes into the record first, so only a redraw that saw the
+ * removal can clear it (labmates_strangers_to_keep()).
  *
  * @param string $removed A removed name's key, or ''.
  */
-function labmates_owe_redraw( $removed = '' ) {
-	$owed = get_option( 'labmates_redraw_pending' );
-	$live = is_array( $owed ) && empty( $owed['gave_up'] );
+function labmates_record_redraw_needed( $removed = '' ) {
+	$needed = get_option( LABMATES_REDRAW_NEEDED_OPTION );
+	$live   = is_array( $needed ) && empty( $needed['gave_up'] );
 	if ( ! $live || '' !== $removed ) {
-		$owed = $live ? $owed : array(
+		$needed = $live ? $needed : array(
 			'failed'  => 0,
 			'gave_up' => false,
-		) + array_intersect_key( (array) $owed, array( 'removed' => 1 ) );
+		) + array_intersect_key( (array) $needed, array( 'removed' => 1 ) );
 		if ( '' !== $removed ) {
-			$owed['removed'][ $removed ] = 1;
+			$needed['removed'][ $removed ] = 1;
 		}
-		update_option( 'labmates_redraw_pending', $owed, true );
+		update_option( LABMATES_REDRAW_NEEDED_OPTION, $needed, true );
 	}
-	update_option( 'labmates_redraw_mark', wp_generate_uuid4(), false );
+	update_option( LABMATES_REDRAW_TOKEN_OPTION, wp_generate_uuid4(), false );
 }
 
 /**
- * The mark as it is in the database now, not as this request cached it.
- * Made if there is none, so a clear always has one to compare.
+ * The redraw token as it is in the database now, not as this request
+ * cached it.  Made if there is none, so a clear always has one to compare.
  *
  * @return string
  */
-function labmates_redraw_mark() {
+function labmates_redraw_token() {
 	global $wpdb;
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- another request's write must be seen; no cache.
-	$mark = $wpdb->get_var( "SELECT option_value FROM {$wpdb->options} WHERE option_name = 'labmates_redraw_mark'" );
-	if ( null === $mark ) {
-		$mark = wp_generate_uuid4();
-		add_option( 'labmates_redraw_mark', $mark, '', false );
+	$token = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", LABMATES_REDRAW_TOKEN_OPTION ) );
+	if ( null === $token ) {
+		$token = wp_generate_uuid4();
+		add_option( LABMATES_REDRAW_TOKEN_OPTION, $token, '', false );
 	}
-	return (string) $mark;
+	return (string) $token;
 }
 
 /**
- * Clears the record of a redraw owed, in one statement, only if the mark is
- * still the one read before the redraw began.  If another request marked a
- * change meanwhile, the record stays, and that change is redrawn later.
+ * Clears the record that a redraw is needed, in one statement, and only if
+ * the token is still the one read before the redraw began.  If another
+ * request recorded a change meanwhile, the record stays, and that change is
+ * redrawn later.
  *
- * @param string $mark The mark read before the redraw.
+ * @param string $token The token read before the redraw.
  */
-function labmates_clear_owed( $mark ) {
+function labmates_clear_redraw_needed( $token ) {
 	global $wpdb;
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a compare-and-delete has no API; the caches are cleaned next.
-	$wpdb->query( $wpdb->prepare( "DELETE owed FROM {$wpdb->options} owed JOIN {$wpdb->options} mark ON mark.option_name = 'labmates_redraw_mark' AND mark.option_value = %s WHERE owed.option_name = 'labmates_redraw_pending'", $mark ) );
-	foreach ( array( 'labmates_redraw_pending', 'alloptions', 'notoptions' ) as $key ) {
+	$wpdb->query( $wpdb->prepare( "DELETE needed FROM {$wpdb->options} needed JOIN {$wpdb->options} token ON token.option_name = %s AND token.option_value = %s WHERE needed.option_name = %s", LABMATES_REDRAW_TOKEN_OPTION, $token, LABMATES_REDRAW_NEEDED_OPTION ) );
+	foreach ( array( LABMATES_REDRAW_NEEDED_OPTION, 'alloptions', 'notoptions' ) as $key ) {
 		wp_cache_delete( $key, 'options' );
 	}
 }
 
 /**
- * The options this file keeps, for the uninstall to remove: the record of
- * a redraw owed, and its mark.
+ * The options this file keeps, for the uninstall to remove: the record that
+ * a redraw is needed, and the redraw token.
  *
  * @return string[]
  */
 function labmates_copy_options() {
-	return array( 'labmates_redraw_pending', 'labmates_redraw_mark' );
+	return array( LABMATES_REDRAW_NEEDED_OPTION, LABMATES_REDRAW_TOKEN_OPTION );
 }
 
 /**
@@ -281,23 +304,23 @@ function labmates_own_options() {
  * @return string[]
  */
 function labmates_own_events() {
-	return array( 'labmates_redraw_owed', 'labmates_sweep_unfinished' );
+	return array( LABMATES_REDRAW_RETRY_EVENT, 'labmates_sweep_unfinished' );
 }
 
 /**
- * On deactivation: a redraw that is owed is done now, so a removal is not
- * left standing in a copy that WordPress will show without us; then no
+ * On deactivation: a needed redraw is done now, so a removal is not left
+ * standing in a copy that WordPress will show without us; then no
  * scheduled event or end-of-request redraw is left behind, and no address
  * of a person's page (a /people/{name}/ rule left behind would answer with
  * the home page).  Nobody is deleted (SPEC §10).  Switching on again books
- * the sweep (labmates_activate()); an owed redraw that failed here is
+ * the sweep (labmates_activate()); a needed redraw that failed here is
  * picked up as any other is.
  */
 function labmates_deactivate() {
-	if ( labmates_redraw_owed() || labmates_copies_stale() ) {
+	if ( labmates_redraw_needed() || labmates_redraw_this_request() ) {
 		labmates_redraw_copies();
 	}
-	remove_action( 'shutdown', 'labmates_redraw_if_stale' );
+	remove_action( 'shutdown', 'labmates_redraw_at_shutdown' );
 	array_map( 'wp_clear_scheduled_hook', labmates_own_events() );
 	unregister_post_type( 'labmates_person' );
 	delete_option( 'labmates_rewrite' );
@@ -305,46 +328,47 @@ function labmates_deactivate() {
 }
 
 /**
- * The end-of-request redraw: only if something changed.
+ * At shutdown: the redraw this request queued, if it is still queued.
  */
-function labmates_redraw_if_stale() {
-	if ( labmates_copies_stale() ) {
+function labmates_redraw_at_shutdown() {
+	if ( labmates_redraw_this_request() ) {
 		labmates_redraw_copies();
 	}
 }
 
 /**
- * A redraw owed and not given up.
+ * Whether a redraw is recorded as needed and has not been given up.
  *
  * @return bool
  */
-function labmates_redraw_owed() {
-	$owed = get_option( 'labmates_redraw_pending' );
-	return $owed && empty( $owed['gave_up'] );
+function labmates_redraw_needed() {
+	$needed = get_option( LABMATES_REDRAW_NEEDED_OPTION );
+	return $needed && empty( $needed['gave_up'] );
 }
 
 /**
- * Run early in each request: a redraw still owed (a request died, or a write
- * missed) is done at the end of this one, if someone is signed in or this is
- * a scheduled run.  A visitor's page view never redraws; it only makes sure
- * a scheduled run is coming, so the copy is stale at most until then.
+ * Run early in each request.  A redraw still needed (a request died, or a
+ * write missed) is done at the end of this one, if someone is signed in or
+ * this is a scheduled run.  A visitor's page view never redraws; it only
+ * makes sure a scheduled retry is booked, so the copy is out of date at
+ * most until then.
  */
-function labmates_resume_pending_redraw() {
-	if ( ! labmates_redraw_owed() ) {
+function labmates_resume_needed_redraw() {
+	if ( ! labmates_redraw_needed() ) {
 		return;
 	}
 	if ( is_user_logged_in() || wp_doing_cron() ) {
-		labmates_copies_stale( true );
-	} elseif ( ! wp_next_scheduled( 'labmates_redraw_owed' ) ) {
-		wp_schedule_single_event( time(), 'labmates_redraw_owed' );
+		labmates_redraw_this_request( true );
+	} elseif ( ! wp_next_scheduled( LABMATES_REDRAW_RETRY_EVENT ) ) {
+		wp_schedule_single_event( time(), LABMATES_REDRAW_RETRY_EVENT );
 	}
 }
 
 /**
- * The scheduled run's redraw, if one is still owed.
+ * The scheduled retry: redraws if a redraw is still needed.
  */
-function labmates_redraw_if_owed() {
-	if ( labmates_redraw_owed() ) {
+function labmates_retry_redraw_if_needed() {
+	if ( labmates_redraw_needed() ) {
 		labmates_redraw_copies();
 	}
 }
@@ -363,7 +387,7 @@ function labmates_redraw_if_owed() {
  * the packet limit beyond redrawing) and no character set stands between
  * what is hashed and what is stored.
  *
- * A miss leaves the redraw owed for the next request.  After three runs that
+ * A miss leaves the redraw recorded as needed, for the next request.  After three runs that
  * each missed, it gives up and says so in the record, until something next
  * changes (SPEC §6.19).  It is cleared only once a run writes every page.
  *
@@ -376,11 +400,15 @@ function labmates_redraw_if_owed() {
 function labmates_redraw_copies() {
 	global $wpdb;
 	labmates_note_first_run();
-	labmates_copies_stale( false );
-	$mark    = labmates_redraw_mark();
+	labmates_redraw_this_request( false );
+	$token   = labmates_redraw_token();
 	$rows    = labmates_roster_rows();
 	$adopted = (array) get_option( 'labmates_adopted', array() );
-	$found   = array( array(), array(), array() ); // Kept, content now, written cleanly.
+	$found   = array(
+		'kept'    => array(), // Page => its copies left as written elsewhere.
+		'content' => array(), // Page => its content after this redraw.
+		'written' => array(), // Page => whether it was written cleanly.
+	);
 	// A read the database failed has written nothing: a miss, not a clean finish.
 	$read   = '' === $wpdb->last_error && is_array( $rows );
 	$missed = ! $read;
@@ -404,27 +432,27 @@ function labmates_redraw_copies() {
 			clean_post_cache( $id );
 		}
 		if ( ! $revision ) {
-			$found[0][ $id ] = $kept;
-			$found[1][ $id ] = $written ? $content : $row->post_content;
-			$found[2][ $id ] = $written;
+			$found['kept'][ $id ]    = $kept;
+			$found['content'][ $id ] = $written ? $content : $row->post_content;
+			$found['written'][ $id ] = $written;
 		}
 	}
 	if ( $read ) {
-		labmates_after_redraw( $found[0], $found[1], array_filter( $found[2] ) );
+		labmates_after_redraw( $found['kept'], $found['content'], array_filter( $found['written'] ) );
 	}
-	$owed = get_option( 'labmates_redraw_pending' );
+	$needed = get_option( LABMATES_REDRAW_NEEDED_OPTION );
 	if ( $missed ) {
-		$failed = ( is_array( $owed ) ? (int) $owed['failed'] : 0 ) + 1;
+		$failed = ( is_array( $needed ) ? (int) $needed['failed'] : 0 ) + 1;
 		update_option(
-			'labmates_redraw_pending',
+			LABMATES_REDRAW_NEEDED_OPTION,
 			array(
 				'failed'  => $failed,
 				'gave_up' => $failed >= 3,
-			) + (array) $owed,
+			) + (array) $needed,
 			true
 		);
-	} elseif ( false !== $owed ) {
-		labmates_clear_owed( $mark );
+	} elseif ( false !== $needed ) {
+		labmates_clear_redraw_needed( $token );
 	}
 	/**
 	 * Fires after the copies have been redrawn.
@@ -460,16 +488,16 @@ function labmates_watch_for_changes() {
 	// At 9, before core's check of revisioned meta (footnotes) at 10: ours may
 	// say "only the copy changed", and core's may still say "the meta did".
 	add_filter( 'wp_save_post_revision_post_has_changed', 'labmates_revision_changed', 9, 3 );
-	add_action( 'init', 'labmates_resume_pending_redraw' );
-	add_action( 'labmates_redraw_owed', 'labmates_redraw_if_owed' );
+	add_action( 'init', 'labmates_resume_needed_redraw' );
+	add_action( LABMATES_REDRAW_RETRY_EVENT, 'labmates_retry_redraw_if_needed' );
 
 	$if_person = static function ( $post ) {
 		if ( 'labmates_person' === get_post_type( $post ) ) {
-			labmates_mark_stale();
+			labmates_queue_redraw();
 		}
 	};
-	add_action( 'save_post_labmates_person', 'labmates_mark_stale' );
-	add_action( 'rest_after_insert_labmates_person', 'labmates_mark_stale' );
+	add_action( 'save_post_labmates_person', 'labmates_queue_redraw' );
+	add_action( 'rest_after_insert_labmates_person', 'labmates_queue_redraw' );
 	add_action( 'trashed_post', $if_person );
 	add_action( 'untrashed_post', $if_person );
 	add_action( 'deleted_post', static fn( $id, $post ) => $if_person( $post ), 10, 2 );
@@ -478,7 +506,7 @@ function labmates_watch_for_changes() {
 		if ( str_starts_with( $key, 'labmates_' ) || '_thumbnail_id' === $key ) {
 			$if_person( $post_id );
 		} elseif ( '_wp_attachment_image_alt' === $key && labmates_is_photo( $post_id ) ) {
-			labmates_mark_stale(); // A photo's description is in the copy.
+			labmates_queue_redraw(); // A photo's description is in the copy.
 		}
 	};
 	foreach ( array( 'added_post_meta', 'updated_post_meta', 'deleted_post_meta' ) as $hook ) {
@@ -486,21 +514,21 @@ function labmates_watch_for_changes() {
 	}
 	add_action(
 		'delete_attachment',
-		static fn( $id ) => labmates_is_photo( $id ) && labmates_mark_stale()
+		static fn( $id ) => labmates_is_photo( $id ) && labmates_queue_redraw()
 	);
 	add_action(
 		'set_object_terms',
-		static fn( $id, $terms, $tt_ids, $taxonomy ) => 'labmates_section' === $taxonomy && labmates_mark_stale(),
+		static fn( $id, $terms, $tt_ids, $taxonomy ) => 'labmates_section' === $taxonomy && labmates_queue_redraw(),
 		10,
 		4
 	);
 
 	foreach ( array( 'created_labmates_section', 'edited_labmates_section', 'delete_labmates_section' ) as $hook ) {
-		add_action( $hook, 'labmates_mark_stale' );
+		add_action( $hook, 'labmates_queue_redraw' );
 	}
 	$if_section_meta = static function ( $meta_id, $term_id, $key ) {
 		if ( str_starts_with( $key, 'labmates_' ) ) {
-			labmates_mark_stale();
+			labmates_queue_redraw();
 		}
 	};
 	foreach ( array( 'added_term_meta', 'updated_term_meta', 'deleted_term_meta' ) as $hook ) {

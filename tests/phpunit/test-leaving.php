@@ -15,15 +15,19 @@ class Test_Leaving extends Labmates_TestCase {
 
 	/**
 	 * Every option named in the plugin's code, gathered from the source, so
-	 * an option added later and forgotten by the uninstall fails here.
+	 * an option added later and forgotten by the uninstall fails here: each
+	 * name written into an option call, and each kept in a constant whose
+	 * name ends in _OPTION.
 	 *
 	 * @return string[]
 	 */
 	private function options_in_code() {
 		$found = array();
 		foreach ( glob( dirname( __DIR__, 2 ) . '/includes/*.php' ) as $file ) {
-			preg_match_all( "/_option\\(\\s*'(labmates_[a-z_]+)'/", (string) file_get_contents( $file ), $m ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- reading our own source.
-			$found = array_merge( $found, $m[1] );
+			$source = (string) file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- reading our own source.
+			preg_match_all( "/_option\\(\\s*'(labmates_[a-z_]+)'/", $source, $m );
+			preg_match_all( "/const LABMATES_[A-Z_]+_OPTION = '(labmates_[a-z_]+)'/", $source, $c );
+			$found = array_merge( $found, $m[1], $c[1] );
 		}
 		$found = array_unique( $found );
 		sort( $found );
@@ -40,17 +44,17 @@ class Test_Leaving extends Labmates_TestCase {
 		$id   = $this->person( 'Mo Example', 'staff' );
 		$this->assertStringContainsString( 'Mo Example', $this->stored( $page ) );
 		wp_trash_post( $id );
-		$this->assertTrue( labmates_redraw_owed() );
+		$this->assertTrue( labmates_redraw_needed() );
 		labmates_book_sweep( time() + 100 );
 		wp_schedule_single_event( time() + 100, 'labmates_redraw_owed' );
 
 		labmates_deactivate();
 		clean_post_cache( $page );
 		$this->assertStringNotContainsString( 'Mo Example', get_post( $page )->post_content, 'the owed removal is done before switching off' );
-		$this->assertFalse( labmates_redraw_owed() );
+		$this->assertFalse( labmates_redraw_needed() );
 		$this->assertFalse( wp_next_scheduled( 'labmates_sweep_unfinished' ) );
 		$this->assertFalse( wp_next_scheduled( 'labmates_redraw_owed' ) );
-		$this->assertFalse( has_action( 'shutdown', 'labmates_redraw_if_stale' ) );
+		$this->assertFalse( has_action( 'shutdown', 'labmates_redraw_at_shutdown' ) );
 		$this->assertNotNull( get_post( $id ), 'nobody is deleted' );
 
 		$unfinished = $this->person( 'Unfinished', 'staff', array(), array( 'post_status' => 'auto-draft' ) );

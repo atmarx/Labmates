@@ -108,7 +108,7 @@ class Test_Labmates_Writer extends Labmates_TestCase {
 		};
 		add_filter( 'query', $count );
 		$this->person( 'Bea Notreal', 'staff' );
-		labmates_redraw_if_stale();
+		labmates_redraw_at_shutdown();
 		remove_filter( 'query', $count );
 
 		$this->assertStringContainsString( 'Bea Notreal', $this->stored( $page ) );
@@ -155,7 +155,7 @@ class Test_Labmates_Writer extends Labmates_TestCase {
 
 		// The miss left the copies marked stale for the next request.
 		$this->assertTrue( (bool) get_option( 'labmates_redraw_pending' ) );
-		labmates_resume_pending_redraw();
+		labmates_resume_needed_redraw();
 		$after = $this->stored( $page );
 		$this->assertStringContainsString( 'Ada Renamed', $after );
 		$this->assertStringContainsString( 'A colleague just saved this.', $after );
@@ -306,14 +306,14 @@ class Test_Labmates_Writer extends Labmates_TestCase {
 		add_action( 'update_option_labmates_redraw_pending', $count );
 		wp_delete_post( $ada, true );
 		for ( $i = 0; $i < 20; $i++ ) {
-			labmates_mark_stale();
+			labmates_queue_redraw();
 		}
 		$this->assertSame( 1, $writes, 'written once, however many changes' );
 
-		labmates_copies_stale( false ); // The request dies: no shutdown.
+		labmates_redraw_this_request( false ); // The request dies: no shutdown.
 		$this->assertTrue( (bool) get_option( 'labmates_redraw_pending' ) );
-		labmates_resume_pending_redraw(); // The next request, an editor's.
-		$this->assertTrue( labmates_copies_stale() );
+		labmates_resume_needed_redraw(); // The next request, an editor's.
+		$this->assertTrue( labmates_redraw_this_request() );
 		$this->assertStringNotContainsString( 'Ada Testperson', $this->stored( $page ) );
 		$this->assertFalse( get_option( 'labmates_redraw_pending' ), 'cleared once done' );
 	}
@@ -338,22 +338,22 @@ class Test_Labmates_Writer extends Labmates_TestCase {
 			}
 		);
 		add_filter( 'query', array( __CLASS__, 'refuse_redraw' ) );
-		labmates_mark_stale();
-		labmates_redraw_if_stale();
+		labmates_queue_redraw();
+		labmates_redraw_at_shutdown();
 		$this->assertSame( 1, $redraws );
 
 		wp_set_current_user( 0 );
 		for ( $request = 1; $request <= 5; $request++ ) {
-			labmates_resume_pending_redraw();
-			labmates_redraw_if_stale();
+			labmates_resume_needed_redraw();
+			labmates_redraw_at_shutdown();
 		}
 		$this->assertSame( 1, $redraws, 'no visitor tried it' );
 		$this->assertNotFalse( wp_next_scheduled( 'labmates_redraw_owed' ), 'it waits for the next scheduled run' );
 
 		wp_set_current_user( $editor );
 		for ( $request = 1; $request <= 5; $request++ ) {
-			labmates_resume_pending_redraw();
-			labmates_redraw_if_stale();
+			labmates_resume_needed_redraw();
+			labmates_redraw_at_shutdown();
 		}
 		do_action( 'labmates_redraw_owed' );
 		$this->assertSame( 3, $redraws, 'three goes, then it stops' );
@@ -366,10 +366,10 @@ class Test_Labmates_Writer extends Labmates_TestCase {
 		);
 
 		remove_filter( 'query', array( __CLASS__, 'refuse_redraw' ) );
-		labmates_resume_pending_redraw();
-		labmates_redraw_if_stale();
+		labmates_resume_needed_redraw();
+		labmates_redraw_at_shutdown();
 		$this->assertSame( 3, $redraws, 'not even once it could succeed' );
-		labmates_mark_stale(); // Something changes: it tries again.
+		labmates_queue_redraw(); // Something changes: it tries again.
 		$this->assertStringContainsString( 'Ada Renamed', $this->stored( $page ) );
 		$this->assertSame( 4, $redraws );
 		$this->assertFalse( get_option( 'labmates_redraw_pending' ) );

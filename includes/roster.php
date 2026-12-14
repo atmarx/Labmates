@@ -50,9 +50,9 @@ function labmates_render_roster( $attributes, $content = '' ) {
 		foreach ( labmates_after_removal_words() as $words ) {
 			$inner = '<p class="labmates-after-removal" role="status">' . labmates_text( $words ) . '</p>' . $inner;
 		}
-		$owed  = get_option( 'labmates_redraw_pending' );
-		$marks = ' data-labmates-editing="1"' . ( labmates_removal_page( $attributes ) ? '' : ' data-labmates-removal="missing"' )
-			. ( is_array( $owed ) && ! empty( $owed['gave_up'] ) ? ' data-labmates-redraw="gave-up"' : '' );
+		$needed = get_option( LABMATES_REDRAW_NEEDED_OPTION );
+		$marks  = ' data-labmates-editing="1"' . ( labmates_removal_page( $attributes ) ? '' : ' data-labmates-removal="missing"' )
+			. ( is_array( $needed ) && ! empty( $needed['gave_up'] ) ? ' data-labmates-redraw="gave-up"' : '' );
 		// The empty roster offers the import (design/editing.md §8).
 		$waiting = str_contains( $inner, 'data-labmates-id=' ) ? 0 : labmates_import_waiting();
 		$marks  .= $waiting ? ' data-labmates-import="' . (int) $waiting . '"' : '';

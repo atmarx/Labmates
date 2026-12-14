@@ -68,7 +68,7 @@ foreach ( $labmates_ids as $labmates_id ) {
 	wp_delete_post( $labmates_id, true );
 }
 wp_delete_term( $labmates_term['term_id'], 'labmates_section' );
-labmates_copies_stale( false );
+labmates_redraw_this_request( false );
 delete_option( 'labmates_redraw_pending' );
 delete_option( 'labmates_imported' );
 

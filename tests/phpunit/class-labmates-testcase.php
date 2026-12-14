@@ -37,7 +37,7 @@ abstract class Labmates_TestCase extends WP_UnitTestCase {
 	 * Leaves no redraw pending for the next test, or for the end of the run.
 	 */
 	public function tear_down() {
-		labmates_copies_stale( false );
+		labmates_redraw_this_request( false );
 		parent::tear_down();
 	}
 
@@ -133,7 +133,7 @@ abstract class Labmates_TestCase extends WP_UnitTestCase {
 	 * @return string
 	 */
 	protected function stored( $id ) {
-		labmates_redraw_if_stale();
+		labmates_redraw_at_shutdown();
 		clean_post_cache( $id );
 		return get_post( $id )->post_content;
 	}

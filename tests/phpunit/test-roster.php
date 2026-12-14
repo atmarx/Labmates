@@ -491,14 +491,14 @@ class Test_Labmates_Roster extends Labmates_TestCase {
 		update_term_meta( $this->section( 'staff' )->term_id, 'labmates_layout', 'list' );
 
 		$this->assertSame( $before, did_action( 'labmates_copies_redrawn' ), 'nothing redrawn mid-request' );
-		$this->assertTrue( labmates_copies_stale() );
-		$this->assertSame( 10, has_action( 'shutdown', 'labmates_redraw_if_stale' ), 'the redraw waits for the end of the request' );
+		$this->assertTrue( labmates_redraw_this_request() );
+		$this->assertSame( 10, has_action( 'shutdown', 'labmates_redraw_at_shutdown' ), 'the redraw waits for the end of the request' );
 
 		// The end of the request.
-		labmates_redraw_if_stale();
+		labmates_redraw_at_shutdown();
 		$this->assertSame( $before + 1, did_action( 'labmates_copies_redrawn' ) );
 		$this->assertStringContainsString( 'Two', $this->stored( $page ) );
-		labmates_redraw_if_stale();
+		labmates_redraw_at_shutdown();
 		$this->assertSame( $before + 1, did_action( 'labmates_copies_redrawn' ), 'and only once' );
 
 		// Forced, for a caller that needs it now.
@@ -513,12 +513,12 @@ class Test_Labmates_Roster extends Labmates_TestCase {
 		$this->assertStringContainsString( 'alt="Ada at the bench"', $this->stored( $page ) );
 
 		update_post_meta( $photo, '_wp_attachment_image_alt', 'Ada in the field' );
-		$this->assertTrue( labmates_copies_stale() );
+		$this->assertTrue( labmates_redraw_this_request() );
 		$this->assertStringContainsString( 'alt="Ada in the field"', $this->stored( $page ) );
 
 		// Someone else's image changing is no reason to redraw.
 		update_post_meta( $this->photo(), '_wp_attachment_image_alt', 'A diagram' );
-		$this->assertFalse( labmates_copies_stale() );
+		$this->assertFalse( labmates_redraw_this_request() );
 
 		// Deleting the photo takes it out of the copy.  The live page puts the
 		// initials in its place; the copy has none (they are noise unstyled).

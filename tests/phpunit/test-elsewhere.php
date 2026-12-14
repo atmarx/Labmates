@@ -155,8 +155,8 @@ class Test_Elsewhere extends Labmates_TestCase {
 			),
 			'the owed redraw is picked up'    => array(
 				static function () {
-					labmates_owe_redraw();
-					labmates_resume_pending_redraw();
+					labmates_record_redraw_needed();
+					labmates_resume_needed_redraw();
 				},
 			),
 			'the plugin is activated'         => array(
@@ -165,7 +165,7 @@ class Test_Elsewhere extends Labmates_TestCase {
 					foreach ( get_terms( array( 'taxonomy' => 'labmates_section', 'hide_empty' => false, 'fields' => 'ids' ) ) as $term ) { // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing
 						wp_delete_term( $term, 'labmates_section' );
 					}
-					labmates_copies_stale( false );
+					labmates_redraw_this_request( false );
 					delete_option( 'labmates_redraw_pending' );
 					delete_option( 'labmates_first_run' );
 					delete_option( 'labmates_sections_seeded' );
@@ -222,20 +222,20 @@ class Test_Elsewhere extends Labmates_TestCase {
 		$this->assertStringContainsString( 'data-labmates-site="' . $mark . '"', labmates_draw_copy( array() ) );
 
 		$forged = $this->holding( $this->elsewhere( array( 'Uma Example' ), $mark ) );
-		labmates_mark_stale();
+		labmates_queue_redraw();
 		$this->assertStringNotContainsString( 'Uma Example', $this->copy_in( $forged ), 'a forged mark is redrawn like any other' );
 
 		$ours = $this->copy_in( $page );
 		add_filter( 'option_home', static fn() => 'https://moved.example', 99 ); // Over the test site's constant.
 		$this->assertNotSame( $mark, labmates_site_mark() );
 		$this->assertSame( 0, labmates_copy_keep( $ours ), 'read as from elsewhere, it names nobody the records lack' );
-		labmates_mark_stale();
+		labmates_queue_redraw();
 		$this->assertStringContainsString( 'data-labmates-site="' . labmates_site_mark() . '"', $this->copy_in( $page ), 'ours again' );
 
 		$moved = labmates_site_mark();
 		add_filter( 'salt', static fn( $salt ) => 'changed' . $salt );
 		$this->assertNotSame( $moved, labmates_site_mark() );
-		labmates_mark_stale();
+		labmates_queue_redraw();
 		$this->assertStringContainsString( 'data-labmates-site="' . labmates_site_mark() . '"', $this->copy_in( $page ) );
 	}
 
@@ -245,7 +245,7 @@ class Test_Elsewhere extends Labmates_TestCase {
 	public function test_3_a_copy_naming_nobody_missing_becomes_ours() {
 		$this->person( 'Ada Testperson', 'staff' );
 		$page = $this->holding( $this->elsewhere( array( 'Ada Testperson' ) ) );
-		labmates_mark_stale();
+		labmates_queue_redraw();
 		$this->assertStringContainsString( 'data-labmates-site="' . labmates_site_mark() . '"', $this->copy_in( $page ) );
 		$this->person( 'Bo Testperson', 'staff' );
 		$this->assertStringContainsString( 'Bo Testperson', $this->copy_in( $page ), 'redrawn like any other' );
@@ -259,11 +259,11 @@ class Test_Elsewhere extends Labmates_TestCase {
 		$page = $this->holding( $this->elsewhere( array( 'Uma Example', 'Vic Example', 'Wen Example' ) ) );
 		labmates_import( array( 'page' => $page ) );
 		wp_delete_post( $this->made( 'Wen Example' ), true );
-		labmates_copies_stale( false );
+		labmates_redraw_this_request( false );
 		delete_option( 'labmates_redraw_pending' );
 
 		$other = $this->holding( $this->elsewhere( array( 'Uma Example', 'Wen Example' ) ) );
-		labmates_mark_stale();
+		labmates_queue_redraw();
 		$this->assertStringContainsString( 'Wen Example', $this->copy_in( $other ), 'Wen is not in the records: kept' );
 		$this->assertSame( 0, labmates_copy_waiting( $other ), 'and not waiting: deleted for good stays deleted' );
 
@@ -333,7 +333,7 @@ class Test_Elsewhere extends Labmates_TestCase {
 			$page = $this->holding( $this->elsewhere( array( "Ann $how", 'Uma Example', 'Vic Example' ) ) );
 			$this->first_run();
 			$this->assertArrayHasKey( $page, get_option( 'labmates_first_run' ) );
-			labmates_copies_stale( false );
+			labmates_redraw_this_request( false );
 			if ( 'hide' === $how ) {
 				wp_update_post(
 					array(
@@ -357,7 +357,7 @@ class Test_Elsewhere extends Labmates_TestCase {
 	public function test_the_people_screen_counts_who_the_records_lack_now_not_at_the_first_run() {
 		$page = $this->holding( $this->elsewhere( array( 'Una Counted', 'Uma Example', 'Vic Example' ) ) );
 		$this->first_run();
-		labmates_copies_stale( false );
+		labmates_redraw_this_request( false );
 		$this->assertSame( 3, labmates_elsewhere_lists()['shown'][ $page ] );
 
 		$this->person( 'Una Counted', 'staff' ); // Now in the records; the page still names two who are not.
@@ -371,7 +371,7 @@ class Test_Elsewhere extends Labmates_TestCase {
 		$page  = $this->holding( $this->elsewhere( array( 'Ann Costly', 'Uma Example', 'Vic Example' ) ) );
 		$other = $this->holding( $this->elsewhere( array( 'Ann Q. Costly', 'Wes Example' ) ) );
 		$this->first_run();
-		labmates_copies_stale( false );
+		labmates_redraw_this_request( false );
 		$this->assertSame( array(), labmates_after_removal_words(), 'nothing to say before anyone is removed' );
 
 		wp_delete_post( $ann, true );
@@ -395,16 +395,16 @@ class Test_Elsewhere extends Labmates_TestCase {
 		$ann  = $this->person( 'Ann Example', 'staff' );
 		$page = $this->holding( $this->elsewhere( array( 'Ann Example', 'Uma Example' ) ) );
 		$this->first_run();
-		labmates_copies_stale( false );
+		labmates_redraw_this_request( false );
 		add_filter( 'query', array( 'Test_Labmates_Writer', 'refuse_redraw' ) );
 		wp_delete_post( $ann, true );
-		labmates_redraw_if_stale();
+		labmates_redraw_at_shutdown();
 		remove_filter( 'query', array( 'Test_Labmates_Writer', 'refuse_redraw' ) );
 		$this->assertStringContainsString( 'Ann Example', get_post( $page )->post_content, 'the write failed' );
 		$this->assertSame( 1, get_option( 'labmates_redraw_pending' )['failed'] );
 		$this->assertStringNotContainsString( 'Ann Example', $this->view( $page ), 'not printed while owed' );
 
-		labmates_resume_pending_redraw();
+		labmates_resume_needed_redraw();
 		$copy = $this->copy_in( $page );
 		$this->assertStringNotContainsString( 'Ann Example', $copy );
 		$this->assertStringNotContainsString( 'Uma Example', $copy );
@@ -521,7 +521,7 @@ class Test_Elsewhere extends Labmates_TestCase {
 
 		$author = self::factory()->user->create( array( 'role' => 'author' ) );
 		$later  = $this->holding( $this->elsewhere( array( 'Uma Example' ) ), 'post', array(), $author );
-		labmates_mark_stale();
+		labmates_queue_redraw();
 		$this->assertStringContainsString( 'Uma Example', $this->copy_in( $later ), 'kept' );
 		$this->assertStringNotContainsString( 'Uma Example', $this->view( $later ), 'not printed' );
 		$this->assertSame( 1, get_option( 'labmates_foreign' )[ $later ] );
@@ -545,7 +545,7 @@ class Test_Elsewhere extends Labmates_TestCase {
 		for ( $i = 0; $i < 5; $i++ ) {
 			$this->page();
 		}
-		labmates_mark_stale();
+		labmates_queue_redraw();
 		$this->stored( $shown );
 		$this->assertSame(
 			array(
