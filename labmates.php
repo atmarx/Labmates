@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Labmates
  * Description:       A research group's people page: people, sections, alumni, and one block that shows them.
- * Version:           0.2.4
+ * Version:           0.2.5
  * Requires at least: 7.0
  * Requires PHP:      8.1
  * Author:            Labmates contributors
@@ -15,7 +15,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const LABMATES_VERSION = '0.2.4';
+const LABMATES_VERSION = '0.2.5';
 
 require_once __DIR__ . '/includes/model.php';
 require_once __DIR__ . '/includes/class-labmates-people-controller.php';

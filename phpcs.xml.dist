@@ -8,6 +8,7 @@
 	<exclude-pattern>/build/*</exclude-pattern>
 	<exclude-pattern>/design/*</exclude-pattern>
 	<exclude-pattern>/release/*</exclude-pattern>
+	<exclude-pattern>/artifacts/*</exclude-pattern>
 
 	<arg name="extensions" value="php"/>
 	<arg name="colors"/>

@@ -57,6 +57,20 @@ class Test_Labmates_Model extends Labmates_TestCase {
 		$this->assertTrue( $type->show_in_menu );
 	}
 
+	public function test_the_menu_icon_is_a_plain_svg_card_wordpress_can_recolour() {
+		$icon   = get_post_type_object( 'labmates_person' )->menu_icon;
+		$prefix = 'data:image/svg+xml;base64,';
+		$this->assertStringStartsWith( $prefix, $icon );
+		// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- reading back the icon's own data URI.
+		$svg = base64_decode( substr( $icon, strlen( $prefix ) ), true );
+		$this->assertIsString( $svg );
+		$this->assertStringStartsWith( '<svg xmlns="http://www.w3.org/2000/svg"', $svg );
+		$this->assertStringContainsString( 'viewBox="0 0 20 20"', $svg );
+		// One shape, no script, no outside reference.
+		$this->assertSame( 1, substr_count( $svg, '<path' ) );
+		$this->assertDoesNotMatchRegularExpression( '/<script|href|url\(|on[a-z]+=/i', $svg );
+	}
+
 	public function test_editors_manage_people_authors_do_not_and_roles_are_untouched() {
 		$roles_before = wp_json_encode( wp_roles()->roles );
 		$person       = $this->person( 'Ada Testperson', 'staff' );

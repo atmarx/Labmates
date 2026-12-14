@@ -4,7 +4,7 @@ Tags: people, team, lab, research group, alumni
 Requires at least: 7.0
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 0.2.4
+Stable tag: 0.2.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -132,6 +132,9 @@ No, not in this release.  The site's own search finds the People page by a perso
 4. The People screen in the dashboard: where each person stands, and what is held about them.
 
 == Changelog ==
+
+= 0.2.5 =
+* People has its own icon in the dashboard menu: a person's card, drawn in outline to sit with WordPress's own icons and recoloured with the admin colour scheme.
 
 = 0.2.4 =
 * Clearer names and comments throughout, and a glossary for contributors.  Nothing a site does changes.

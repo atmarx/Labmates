@@ -107,7 +107,7 @@ function labmates_register_model() {
 				'feeds'      => false,
 				'pages'      => false,
 			),
-			'menu_icon'             => 'dashicons-groups',
+			'menu_icon'             => labmates_menu_icon(),
 			'supports'              => array( 'title', 'editor', 'excerpt', 'thumbnail', 'page-attributes', 'custom-fields' ),
 			'map_meta_cap'          => true,
 			'capabilities'          => array_fill_keys(
@@ -493,4 +493,23 @@ function labmates_seed_sections() {
 		}
 	}
 	update_option( 'labmates_sections_seeded', 1, false );
+}
+
+/**
+ * The People menu's icon: a person's card, with a head, a name and two lines.
+ *
+ * Drawn in outline on a 20-pixel grid, with 1.5-pixel lines like WordPress's
+ * own menu icons, so it sits with them.  WordPress recolours a menu icon to match
+ * the admin colour scheme only when it is given as a base64 data URI, which
+ * is the one reason the readable SVG below is encoded.
+ *
+ * @return string A data URI for register_post_type()'s menu_icon.
+ */
+function labmates_menu_icon() {
+	$svg = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20">'
+		. '<path fill="#000000" fill-rule="evenodd" d="M3 3H17A2 2 0 0 1 19 5V15A2 2 0 0 1 17 17H3A2 2 0 0 1 1 15V5A2 2 0 0 1 3 3ZM3.5 4.5A1 1 0 0 0 2.5 5.5V14.5A1 1 0 0 0 3.5 15.5H16.5A1 1 0 0 0 17.5 14.5V5.5A1 1 0 0 0 16.5 4.5ZM6.5 6A1.75 1.75 0 1 1 6.5 9.5A1.75 1.75 0 1 1 6.5 6ZM4 14V13C4 11.6 5 10.5 6.5 10.5S9 11.6 9 13V14ZM11 6.5H16V8H11ZM11 10H15V11H11ZM11 12H14V13H11Z"/>'
+		. '</svg>';
+
+	// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- WordPress's documented format for a menu icon; the SVG is the literal above.
+	return 'data:image/svg+xml;base64,' . base64_encode( $svg );
 }
