@@ -4,7 +4,7 @@ Tags: people, team, lab, research group, alumni
 Requires at least: 7.0
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 0.2.2
+Stable tag: 0.2.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -132,6 +132,9 @@ No, not in this release.  The site's own search finds the People page by a perso
 4. The People screen in the dashboard: where each person stands, and what is held about them.
 
 == Changelog ==
+
+= 0.2.3 =
+* The People list's photo column is styled through WordPress's own style queue, and only on that list.  It used to print its own style tag on every list of posts.
 
 = 0.2.2 =
 * Someone with no photo gets the right initials past a title or letters after their name: "Dr. Jane Doe" is JD, not DD.

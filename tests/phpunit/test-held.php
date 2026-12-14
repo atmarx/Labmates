@@ -442,4 +442,23 @@ class Test_Held extends Labmates_TestCase {
 			$this->assertStringContainsString( $words, $policy );
 		}
 	}
+	/**
+	 * The People list's own style is enqueued on that list only, never
+	 * printed as a tag, and never on another list.
+	 */
+	public function test_the_lists_style_is_enqueued_on_the_people_list_only() {
+		foreach ( array( 'edit-post', 'edit-page', 'edit-labmates_person' ) as $screen ) {
+			wp_styles()->remove( 'labmates-people-list' );
+			set_current_screen( $screen );
+			ob_start();
+			// WordPress's own hooks, fired as the list screen fires them.
+			do_action( 'admin_enqueue_scripts', 'edit.php' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+			do_action( 'admin_head-edit.php' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound, WordPress.NamingConventions.ValidHookName.UseUnderscores
+			$printed = ob_get_clean();
+			$this->assertStringNotContainsString( '<style', $printed, $screen );
+			$this->assertSame( 'edit-labmates_person' === $screen, wp_style_is( 'labmates-people-list', 'enqueued' ), $screen );
+		}
+		$this->assertStringContainsString( '.column-labmates_photo{width:48px}', implode( '', (array) wp_styles()->get_data( 'labmates-people-list', 'after' ) ) );
+		set_current_screen( 'front' );
+	}
 }

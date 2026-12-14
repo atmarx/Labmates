@@ -210,11 +210,19 @@ function labmates_person_screen_script() {
 }
 
 /**
- * The list's script: the download and the dialog (build/people-list).
+ * The list's script and style: the download, the dialog (build/people-list)
+ * and the photo column's size.  On the People list only.
  */
 function labmates_list_script() {
+	if ( 'edit-labmates_person' !== ( get_current_screen()->id ?? '' ) ) {
+		return;
+	}
+	// The photo column's size, for this list only.
+	wp_register_style( 'labmates-people-list', false, array(), LABMATES_VERSION );
+	wp_enqueue_style( 'labmates-people-list' );
+	wp_add_inline_style( 'labmates-people-list', '.column-labmates_photo{width:48px}.column-labmates_photo img,.labmates-initials{display:grid;place-items:center;width:40px;height:40px;object-fit:cover;border-radius:2px;background:#dcdcde;font-weight:600}' );
 	$asset = dirname( __DIR__ ) . '/build/people-list/index.asset.php';
-	if ( 'edit-labmates_person' === ( get_current_screen()->id ?? '' ) && is_file( $asset ) ) {
+	if ( is_file( $asset ) ) {
 		$asset = require $asset;
 		wp_enqueue_script( 'labmates-people-list', plugins_url( 'build/people-list/index.js', __DIR__ ), $asset['dependencies'], $asset['version'], true );
 		wp_set_script_translations( 'labmates-people-list', 'labmates' );
@@ -240,10 +248,4 @@ function labmates_watch_people_screen() {
 	add_action( 'enqueue_block_editor_assets', 'labmates_person_screen_script' );
 	add_action( 'admin_enqueue_scripts', 'labmates_list_script' );
 	add_action( 'add_meta_boxes_labmates_person', static fn() => remove_meta_box( 'postcustom', 'labmates_person', 'normal' ) );
-	add_action(
-		'admin_head-edit.php',
-		static function () {
-			echo '<style>.column-labmates_photo{width:48px}.column-labmates_photo img,.labmates-initials{display:grid;place-items:center;width:40px;height:40px;object-fit:cover;border-radius:2px;background:#dcdcde;font-weight:600}</style>';
-		}
-	);
 }
